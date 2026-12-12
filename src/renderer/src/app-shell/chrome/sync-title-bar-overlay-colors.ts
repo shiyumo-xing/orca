@@ -87,6 +87,16 @@ export type CssVariableReader = {
   getPropertyValue: (name: string) => string
 }
 
+/** True while any user background image is painted behind the app chrome. */
+export function hasActiveBackgroundImage(dataset: DOMStringMap): boolean {
+  return (
+    dataset.windowBackground !== undefined ||
+    dataset.sidebarBackground !== undefined ||
+    dataset.rightSidebarBackground !== undefined ||
+    dataset.workspaceBackground !== undefined
+  )
+}
+
 export type TitleBarOverlaySurface = 'frame' | 'left-titlebar' | 'content' | 'tab-strip'
 
 export type TitleBarOverlayLayoutInput = {
@@ -207,6 +217,7 @@ export function resolveTitleBarOverlayColorsFromStyle(
     probe?: ColorProbe
     surface?: TitleBarOverlaySurface
     hasBackdrop?: boolean
+    backgroundImageActive?: boolean
   }
 ): TitleBarOverlayColors {
   const probe = options?.probe ?? browserColorProbe
@@ -244,7 +255,9 @@ export function resolveTitleBarOverlayColorsFromStyle(
 
   return {
     ...(opaqueSurface ? { color: rgbaToHex(opaqueSurface) } : {}),
-    ...(opaqueForeground ? { symbolColor: rgbaToHex(opaqueForeground) } : {})
+    ...(opaqueForeground ? { symbolColor: rgbaToHex(opaqueForeground) } : {}),
+    // Why: the image runs behind the whole chrome, so the native caption strip must not repaint over it.
+    ...(options?.backgroundImageActive ? { color: '#00000000' } : {})
   }
 }
 
@@ -293,7 +306,8 @@ export function syncTitleBarOverlayColors(target?: TitleBarOverlayTarget): void 
   const colors = resolveTitleBarOverlayColorsFromStyle(getComputedStyle(styleElement), {
     dark: root.classList.contains('dark'),
     surface: activeOverlayTarget.surface,
-    hasBackdrop
+    hasBackdrop,
+    backgroundImageActive: hasActiveBackgroundImage(root.dataset)
   })
   const key = `${colors.color ?? ''}|${colors.symbolColor ?? ''}`
   if (key === lastSyncedOverlayKey) {
