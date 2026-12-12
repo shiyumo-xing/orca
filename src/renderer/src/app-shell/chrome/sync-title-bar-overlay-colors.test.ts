@@ -197,4 +197,19 @@ describe('resolveTitleBarOverlayColorsFromStyle', () => {
       )
     ).toEqual({ color: '#808080', symbolColor: '#e6e6e6' })
   })
+
+  it('makes the native overlay transparent while a background image is active', () => {
+    expect(
+      resolveTitleBarOverlayColorsFromStyle(
+        styleFrom({
+          '--tab-bar': '#f5f5f5',
+          '--foreground': '#0a0a0a'
+        }),
+        { dark: false, backgroundImageActive: true }
+      )
+    ).toEqual({
+      color: '#00000000',
+      symbolColor: '#0a0a0a'
+    })
+  })
 })
