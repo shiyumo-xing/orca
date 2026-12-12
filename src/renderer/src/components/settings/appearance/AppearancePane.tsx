@@ -32,6 +32,7 @@ import { getMenuBarIconEntries, getSystemTrayEntries } from './appearance-system
 import {
   getSidebarEntries,
   getLeftSidebarAppearanceEntry,
+  getSidebarBackgroundImageEntry,
   getWorkspaceCardLayoutEntry
 } from './appearance-sidebar-search'
 import { getReduceVisualEffectsEntries } from './appearance-reduce-visual-effects-search'
@@ -154,6 +155,7 @@ export function AppearancePane({
     ...getLayoutEntries(),
     ...(tilingWindowModeEntry ? [tilingWindowModeEntry] : []),
     getLeftSidebarAppearanceEntry(),
+    ...(isWebClient ? [] : [getSidebarBackgroundImageEntry()]),
     ...(worktreeCardStyleEntry ? [worktreeCardStyleEntry] : []),
     ...(workspaceCardLayoutEntry ? [workspaceCardLayoutEntry] : [])
   ]
