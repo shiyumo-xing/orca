@@ -1,0 +1,864 @@
+name: Custom Build
+
+# Builds the fork's custom patch branch and publishes one official release in this fork
+# containing the unsigned Windows NSIS installer and the signed Android APK.
+# The workflow file lives on the default branch, because scheduled workflows only run there;
+# the build ref stays a separate branch. Release tags are unique per run, and retention keeps
+# the five newest custom releases.
+#
+# Update source: the publish owner/repo override points app-update.yml at shiyumo-xing/orca.
+# The desktop updater itself still hardcodes stablyai/orca in src/main/updater (release atom
+# feed, download base, latest download URL), so in-app auto-update is NOT redirected by this
+# pipeline. Changing that would require a business-code patch outside this workflow's scope.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Fork branch or tag to build
+        required: false
+        default: custom/v1.4.310
+      skip_android:
+        description: Force the Windows-only path and skip the Android build
+        required: false
+        default: false
+        type: boolean
+  schedule:
+    # 01:00 UTC Monday = 09:00 Asia/Shanghai Monday.
+    - cron: '0 1 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: custom-build
+  cancel-in-progress: false
+
+env:
+  BUILD_REF: ${{ github.event.inputs.ref || 'custom/v1.4.310' }}
+
+jobs:
+  prepare:
+    name: Resolve the build identity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      built_sha: ${{ steps.identity.outputs.built_sha }}
+      build_stamp: ${{ steps.identity.outputs.build_stamp }}
+      build_version: ${{ steps.identity.outputs.build_version }}
+      release_tag: ${{ steps.identity.outputs.release_tag }}
+      android_enabled: ${{ steps.android.outputs.enabled }}
+      android_missing_secrets: ${{ steps.android.outputs.missing }}
+      android_skip_reason: ${{ steps.android.outputs.skip_reason }}
+    steps:
+      - name: Checkout the build ref
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.BUILD_REF }}
+          persist-credentials: false
+
+      - name: Resolve version, stamp, and tag
+        id: identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          built_sha="$(git rev-parse HEAD)"
+          package_version="$(node -p "require('./package.json').version")"
+          build_stamp="$(date -u +%Y%m%d%H%M%S)"
+          # The app version must stay the upstream package version: electron-updater treats a
+          # prerelease suffix as a channel and skips it. Only the release tag carries the stamp.
+          build_version="${package_version}"
+          {
+            echo "built_sha=$built_sha"
+            echo "build_stamp=$build_stamp"
+            echo "build_version=$build_version"
+            echo "release_tag=v${package_version}-custom.${build_stamp}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Building $build_version with tag v${package_version}-custom.${build_stamp} from $built_sha"
+
+      # Single source of truth for whether Android can build: the Windows job needs it to decide
+      # whether a Windows-only release is final, so later jobs must not probe the secrets again.
+      - name: Detect the Android build gate
+        id: android
+        shell: bash
+        env:
+          # workflow_dispatch boolean inputs arrive as strings; a schedule run has no inputs.
+          SKIP_ANDROID: ${{ github.event.inputs.skip_android || 'false' }}
+          ORCA_ANDROID_KEYSTORE_BASE64: ${{ secrets.ORCA_ANDROID_KEYSTORE_BASE64 }}
+          ORCA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ORCA_ANDROID_KEYSTORE_PASSWORD }}
+          ORCA_ANDROID_KEY_ALIAS: ${{ secrets.ORCA_ANDROID_KEY_ALIAS }}
+          ORCA_ANDROID_KEY_PASSWORD: ${{ secrets.ORCA_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in ORCA_ANDROID_KEYSTORE_BASE64 ORCA_ANDROID_KEYSTORE_PASSWORD ORCA_ANDROID_KEY_ALIAS ORCA_ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              missing+=("$name")
+            fi
+          done
+          echo "missing=${missing[*]}" >> "$GITHUB_OUTPUT"
+          if [ "$SKIP_ANDROID" = 'true' ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "skip_reason=skip_android" >> "$GITHUB_OUTPUT"
+            echo "Android skipped by skip_android=true."
+          elif [ "${#missing[@]}" -ne 0 ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "skip_reason=missing_secrets" >> "$GITHUB_OUTPUT"
+            echo "Android signing secrets are missing: ${missing[*]}"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "skip_reason=" >> "$GITHUB_OUTPUT"
+            echo "Android signing secrets are present."
+          fi
+
+  typecheck:
+    name: Typecheck the build ref
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout the build commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.prepare.outputs.built_sha }}
+          persist-credentials: false
+
+      - name: Install root dependencies
+        uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+          node-version: '24'
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Install mobile dependencies
+        uses: ./.github/actions/install-mobile-dependencies
+
+      - name: Set up Bun for the CI compiler
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: config/.bun-version
+          no-cache: true
+
+      - name: Typecheck
+        run: pnpm run typecheck:ci
+
+  windows:
+    name: Windows NSIS build and release
+    needs: [prepare, typecheck]
+    runs-on: windows-2022
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      ANDROID_ENABLED: ${{ needs.prepare.outputs.android_enabled }}
+      ORCA_BACKGROUND_LAUNCH: '1'
+      JOBS: max
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Enable parallel checkout
+        shell: bash
+        run: |
+          git config --global checkout.workers 0
+          # These fresh native builds do not need MSBuild's incremental file tracking.
+          echo 'TrackFileAccess=false' >> "$GITHUB_ENV"
+
+      - name: Checkout the build commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.prepare.outputs.built_sha }}
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Resolve electron-builder download versions
+        id: eb-versions
+        shell: bash
+        run: node -p "const d = require('./package.json').devDependencies; 'versions=electron' + d.electron + '-builder' + d['electron-builder']" >> "$GITHUB_OUTPUT"
+
+      - name: Cache electron-builder downloads
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~\AppData\Local\electron\Cache
+            ~\AppData\Local\electron-builder\Cache
+          key: electron-builder-win-${{ steps.eb-versions.outputs.versions }}
+          restore-keys: |
+            electron-builder-win-
+
+      - name: Prune stale Electron downloads
+        shell: bash
+        run: if [ -f config/scripts/electron-installation/prune-electron-download-cache.mjs ]; then node config/scripts/electron-installation/prune-electron-download-cache.mjs; fi
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if pnpm install --frozen-lockfile; then
+              exit 0
+            fi
+            echo "pnpm install failed on attempt $attempt; retrying."
+            sleep 30
+          done
+          exit 1
+
+      - name: Install mobile dependencies
+        uses: ./.github/actions/install-mobile-dependencies
+
+      - name: Build app
+        shell: bash
+        run: pnpm build:release
+
+      # Create the tag at the built commit so the release never points at the default-branch HEAD.
+      - name: Create the release tag at the built commit
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+          BUILT_SHA: ${{ needs.prepare.outputs.built_sha }}
+        run: |
+          set -euo pipefail
+          git tag "$TAG" "$BUILT_SHA"
+          git push origin "refs/tags/$TAG"
+
+      # electron-builder derives its GitHub tag from the app version, but the app version must
+      # stay unsuffixed for electron-updater. Package with --publish never and create the
+      # release ourselves on the pre-created custom tag. The -c overrides still make the
+      # packaged app-update.yml point at this fork.
+      - name: Package the Windows release
+        shell: bash
+        env:
+          ORCA_BUILD_COMMIT: ${{ needs.prepare.outputs.built_sha }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2; do
+            echo "Packaging attempt $attempt"
+            if node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron \
+              && pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never \
+                -c.publish.owner=shiyumo-xing \
+                -c.publish.repo=orca; then
+              exit 0
+            fi
+            echo "Packaging failed on attempt $attempt; retrying."
+            sleep 30
+          done
+          exit 1
+
+      - name: Publish the Windows release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+          VERSION: ${{ needs.prepare.outputs.build_version }}
+          BUILT_SHA: ${{ needs.prepare.outputs.built_sha }}
+        run: |
+          set -euo pipefail
+          # Bridge clients read stable.yml on Windows; publish both frozen manifests byte-identically.
+          cp dist/latest.yml dist/stable.yml
+          for required in orca-windows-setup.exe orca-windows-setup.exe.blockmap latest.yml stable.yml; do
+            if [ ! -s "dist/$required" ]; then
+              echo "::error::Missing packaged artifact: dist/$required"
+              exit 1
+            fi
+          done
+          # The updater compares the manifest version with the installed app version, so it must
+          # be the unsuffixed package version even though the release tag carries the stamp.
+          node -e '
+            const fs = require("fs")
+            const YAML = require("yaml")
+            const manifest = YAML.parse(fs.readFileSync("dist/latest.yml", "utf8"))
+            if (manifest.version !== process.argv[1]) {
+              console.error(`latest.yml version ${manifest.version} does not match app version ${process.argv[1]}`)
+              process.exit(1)
+            }
+          ' "$VERSION"
+          assets=(
+            dist/orca-windows-setup.exe
+            dist/orca-windows-setup.exe.blockmap
+            dist/latest.yml
+            dist/stable.yml
+          )
+          notes="Custom build ${VERSION} from ${BUILT_SHA}."
+          # Never mark latest here. In the full pipeline the APK arrives later, and a latest
+          # release without the APK is invisible to the updater; each mode promotes the release
+          # only after its complete asset set is verified.
+          for attempt in 1 2; do
+            echo "Publish attempt $attempt"
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              if gh release upload "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber; then
+                exit 0
+              fi
+            elif gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Orca custom ${VERSION}" \
+              --notes "$notes" \
+              --latest=false \
+              "${assets[@]}"; then
+              exit 0
+            fi
+            echo "Publish failed on attempt $attempt; retrying."
+            sleep 30
+          done
+          exit 1
+
+      - name: Verify the published release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          json="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets)"
+          node -e '
+            const release = JSON.parse(process.argv[1])
+            if (release.isDraft || release.isPrerelease) {
+              console.error("Release is not a published non-prerelease release")
+              process.exit(1)
+            }
+            const names = new Set(release.assets.map((asset) => asset.name))
+            for (const name of ["orca-windows-setup.exe", "orca-windows-setup.exe.blockmap", "latest.yml", "stable.yml"]) {
+              if (!names.has(name)) {
+                console.error(`Release is missing ${name}`)
+                process.exit(1)
+              }
+            }
+          ' "$json"
+          echo "Verified $TAG"
+
+      - name: Write the Windows smoke script
+        shell: bash
+        run: |
+          mkdir -p .build
+          cat > .build/custom-build-smoke-windows.mjs <<'SMOKE_EOF'
+          import { spawn, spawnSync } from 'node:child_process'
+          import { readFileSync } from 'node:fs'
+          import { setTimeout as delay } from 'node:timers/promises'
+          import { parseArgs } from 'node:util'
+          import WebSocket from 'ws'
+          import { parse as parseYaml } from 'yaml'
+
+          const { values } = parseArgs({
+            options: {
+              'app-exe': { type: 'string' },
+              asar: { type: 'string' },
+              'app-update': { type: 'string' },
+              port: { type: 'string', default: '9333' },
+              'timeout-seconds': { type: 'string', default: '240' }
+            }
+          })
+          for (const name of ['app-exe', 'asar', 'app-update']) {
+            if (!values[name]) {
+              throw new Error(`Missing --${name}`)
+            }
+          }
+
+          // The packaged renderer must carry the appearance pane and the background-image
+          // setting. These are the string literals the bundled UI uses for both.
+          const asar = readFileSync(values.asar)
+          for (const marker of [
+            'AppearancePane.sidebarBackgroundImage',
+            'AppearancePane.interfaceTitle',
+            'auto.components.settings.Settings.2b4474780a',
+            'backgroundImageMode'
+          ]) {
+            if (!asar.includes(Buffer.from(marker))) {
+              throw new Error(`Packaged app.asar is missing the feature marker "${marker}"`)
+            }
+          }
+          console.log('SMOKE OK: packaged frontend contains the appearance and background-image markers')
+
+          // The package's publish config must point at the fork.
+          const updateConfig = parseYaml(readFileSync(values['app-update'], 'utf8'))
+          if (updateConfig?.provider !== 'github') {
+            throw new Error(`Unexpected update provider: ${updateConfig?.provider}`)
+          }
+          if (updateConfig?.owner !== 'shiyumo-xing' || updateConfig?.repo !== 'orca') {
+            throw new Error(
+              `app-update.yml points at ${updateConfig?.owner}/${updateConfig?.repo}, expected shiyumo-xing/orca`
+            )
+          }
+          console.log('SMOKE OK: app-update.yml points at shiyumo-xing/orca')
+
+          let child = null
+          let childExit = null
+          let childError = null
+          try {
+            child = spawn(
+              values['app-exe'],
+              [`--remote-debugging-port=${values.port}`, '--disable-gpu', '--no-sandbox'],
+              { env: { ...process.env, ORCA_BACKGROUND_LAUNCH: '1' }, stdio: 'ignore', windowsHide: true }
+            )
+            child.on('exit', (code, signal) => {
+              childExit = { code, signal }
+            })
+            child.on('error', (error) => {
+              childError = error
+            })
+
+            const deadline = Date.now() + Number(values['timeout-seconds']) * 1000
+            let page = null
+            while (Date.now() < deadline) {
+              if (childError) {
+                throw new Error(`Failed to start the installed app: ${childError.message}`)
+              }
+              if (childExit) {
+                throw new Error(`Installed app exited before rendering (code ${childExit.code})`)
+              }
+              try {
+                const reply = await fetch(`http://127.0.0.1:${values.port}/json/list`, {
+                  signal: AbortSignal.timeout(2000)
+                })
+                if (reply.ok) {
+                  const targets = await reply.json()
+                  page = targets.find(
+                    (target) =>
+                      target.type === 'page' && String(target.url).includes('index.html')
+                  )
+                  if (page) {
+                    break
+                  }
+                }
+              } catch {
+                // CDP is not listening yet.
+              }
+              await delay(1000)
+            }
+            if (!page) {
+              throw new Error('No renderer page appeared within the timeout')
+            }
+            console.log(`SMOKE OK: main window renderer is up at ${page.url}`)
+
+            const socket = new WebSocket(page.webSocketDebuggerUrl)
+            await new Promise((resolve, reject) => {
+              socket.once('open', resolve)
+              socket.once('error', reject)
+            })
+            socket.on('error', (error) => {
+              console.error(`SMOKE WARN: CDP socket error: ${error.message}`)
+            })
+            let nextId = 0
+            const pending = new Map()
+            socket.on('message', (raw) => {
+              const message = JSON.parse(raw.toString())
+              const callback = pending.get(message.id)
+              if (!callback) {
+                return
+              }
+              pending.delete(message.id)
+              if (message.error) {
+                callback.reject(new Error(message.error.message))
+              } else {
+                callback.resolve(message.result)
+              }
+            })
+            const evaluate = (expression) =>
+              new Promise((resolve, reject) => {
+                const id = ++nextId
+                pending.set(id, { resolve, reject })
+                socket.send(
+                  JSON.stringify({
+                    id,
+                    method: 'Runtime.evaluate',
+                    params: { expression, returnByValue: true }
+                  })
+                )
+              })
+
+            let state = null
+            const mountDeadline = Date.now() + 120000
+            while (Date.now() < mountDeadline) {
+              const result = await evaluate(
+                `(() => {
+                  const root = document.getElementById('root')
+                  return { title: document.title, rootChildren: root ? root.childElementCount : -1 }
+                })()`
+              )
+              state = result?.result?.value ?? null
+              if (state && state.rootChildren > 0) {
+                break
+              }
+              await delay(1000)
+            }
+            if (!state || !(state.rootChildren > 0)) {
+              throw new Error(`Renderer never mounted the app UI (${JSON.stringify(state)})`)
+            }
+            if (!state.title) {
+              throw new Error('Renderer has no document title')
+            }
+            console.log(`SMOKE OK: main UI mounted (title="${state.title}")`)
+            socket.terminate()
+          } finally {
+            if (child?.pid) {
+              spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+            }
+          }
+          console.log('SMOKE PASSED')
+          SMOKE_EOF
+
+      - name: Install the NSIS package
+        id: install
+        shell: pwsh
+        env:
+          ORCA_BACKGROUND_LAUNCH: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dist = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          $installer = Join-Path $dist 'orca-windows-setup.exe'
+          foreach ($name in @('orca-windows-setup.exe', 'orca-windows-setup.exe.blockmap', 'latest.yml')) {
+            $path = Join-Path $dist $name
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Missing packaged artifact: $path"
+            }
+          }
+          $proc = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru
+          if (-not $proc.WaitForExit(300000)) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            throw 'Silent install timed out after 5 minutes.'
+          }
+          if ($proc.ExitCode -ne 0) {
+            throw "Installer exited with code $($proc.ExitCode)."
+          }
+          $appExe = Get-ChildItem -Path "$env:LOCALAPPDATA\Programs" -Recurse -File -Filter 'Orca.exe' -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -eq $appExe) {
+            throw 'Installed Orca.exe was not found under %LOCALAPPDATA%\Programs.'
+          }
+          # The one-click installer starts the app; stop that instance so the smoke launch owns it.
+          # Match only the installed executable path so unrelated processes are never touched.
+          for ($i = 0; $i -lt 40; $i++) {
+            $running = @(Get-Process -Name 'Orca' -ErrorAction SilentlyContinue | Where-Object {
+              try { $_.Path -eq $appExe.FullName } catch { $false }
+            })
+            if ($running.Count -gt 0) {
+              $running | Stop-Process -Force -ErrorAction SilentlyContinue
+              Start-Sleep -Milliseconds 1000
+              break
+            }
+            Start-Sleep -Milliseconds 500
+          }
+          $resources = Join-Path $appExe.Directory.FullName 'resources'
+          $asar = Join-Path $resources 'app.asar'
+          $appUpdate = Join-Path $resources 'app-update.yml'
+          foreach ($path in @($asar, $appUpdate)) {
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Missing installed resource: $path"
+            }
+          }
+          "ORCA_SMOKE_APP_EXE=$($appExe.FullName)" >> $env:GITHUB_ENV
+          "ORCA_SMOKE_ASAR=$asar" >> $env:GITHUB_ENV
+          "ORCA_SMOKE_APP_UPDATE=$appUpdate" >> $env:GITHUB_ENV
+          Write-Host "Installed Orca at $($appExe.FullName)"
+
+      - name: Run the Windows smoke checks
+        id: smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          node .build/custom-build-smoke-windows.mjs \
+            --app-exe "$ORCA_SMOKE_APP_EXE" \
+            --asar "$ORCA_SMOKE_ASAR" \
+            --app-update "$ORCA_SMOKE_APP_UPDATE" \
+            --port 9333 \
+            --timeout-seconds 240
+
+      # Only a failed publish or smoke removes the release; a later tag push failure keeps it.
+      - name: Remove the release after a failed publish or smoke check
+        if: failure() || cancelled()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+          BUILT_SHA: ${{ needs.prepare.outputs.built_sha }}
+        run: |
+          set -uo pipefail
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag ||
+            echo "::warning::Release $TAG was not deleted (it may not exist)."
+          remote_sha="$(git ls-remote --tags origin "refs/tags/$TAG" | cut -f1 || true)"
+          if [ -n "$remote_sha" ] && [ "$remote_sha" = "$BUILT_SHA" ]; then
+            git push origin ":refs/tags/$TAG" || echo "::warning::Could not delete tag $TAG."
+          fi
+          exit 0
+
+      # Windows-only mode has no APK to wait for, so this release is final: promote it only now,
+      # after the Windows assets and the installed-app smoke check both passed.
+      - name: Mark the Windows-only release as latest
+        id: mark_latest
+        if: needs.prepare.outputs.android_enabled != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --latest
+
+      - name: Tag the built commit as custom/last-good
+        shell: bash
+        env:
+          BUILT_SHA: ${{ needs.prepare.outputs.built_sha }}
+        run: |
+          set -euo pipefail
+          git tag -f custom/last-good "$BUILT_SHA"
+          git push origin "refs/tags/custom/last-good" --force
+
+      - name: Stop the installed app left by the smoke check
+        if: always()
+        shell: pwsh
+        run: |
+          $appExe = $env:ORCA_SMOKE_APP_EXE
+          if ($appExe) {
+            Get-Process -Name 'Orca' -ErrorAction SilentlyContinue | Where-Object {
+              try { $_.Path -eq $appExe } catch { $false }
+            } | Stop-Process -Force -ErrorAction SilentlyContinue
+          }
+          exit 0
+
+      - name: Write the Windows smoke summary
+        if: always()
+        shell: bash
+        env:
+          ANDROID_ENABLED: ${{ needs.prepare.outputs.android_enabled }}
+          MARK_LATEST_OUTCOME: ${{ steps.mark_latest.outcome }}
+          SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+        run: |
+          {
+            echo "### Windows 冒烟检查"
+            echo ""
+            echo "- 静默安装与主窗口渲染（CDP 页面目标 + React 根节点）：$SMOKE_OUTCOME"
+            echo "- 外观设置页与背景图设置项：只对安装后的 app.asar 做特征字符串断言，未做 UI 点击验证。"
+            echo "- 更新源：app-update.yml 已断言指向 shiyumo-xing/orca；桌面端运行时更新地址仍硬编码指向 stablyai/orca。"
+            echo "- Release: $TAG"
+            if [ "$ANDROID_ENABLED" = 'true' ]; then
+              echo "- 发布模式：完整发布（Windows 资产已发布，等待 Android APK 附加后由 android-publish 标记 latest）。"
+            else
+              echo "- 发布模式：本次是 Windows-only 发布，没有 APK；标记 latest：$MARK_LATEST_OUTCOME。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  android:
+    name: Android APK build
+    needs: [prepare, typecheck]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout the build commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.prepare.outputs.built_sha }}
+          persist-credentials: false
+
+      # The probe lives in prepare; this job only reports the skip on its own summary.
+      - name: Report the skipped Android build
+        if: needs.prepare.outputs.android_enabled != 'true'
+        shell: bash
+        env:
+          MISSING_SECRETS: ${{ needs.prepare.outputs.android_missing_secrets }}
+          SKIP_REASON: ${{ needs.prepare.outputs.android_skip_reason }}
+        run: |
+          {
+            if [ "$SKIP_REASON" = 'skip_android' ]; then
+              echo "### 按要求跳过 Android（skip_android=true）"
+              echo ""
+              echo "本次为 Windows-only 发布。"
+            else
+              echo "### 已跳过 Android"
+              echo ""
+              echo "缺少 secrets：${MISSING_SECRETS}"
+              echo ""
+              echo "补齐这 4 个 secrets 后重跑即可构建并附加 APK。"
+              echo "本次为 Windows-only 发布。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup Node.js
+        if: needs.prepare.outputs.android_enabled == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Setup pnpm
+        if: needs.prepare.outputs.android_enabled == 'true'
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Install dependencies
+        if: needs.prepare.outputs.android_enabled == 'true'
+        shell: bash
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup JDK 17
+        if: needs.prepare.outputs.android_enabled == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Expo prebuild
+        if: needs.prepare.outputs.android_enabled == 'true'
+        shell: bash
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Decode the release keystore
+        if: needs.prepare.outputs.android_enabled == 'true'
+        shell: bash
+        env:
+          ORCA_ANDROID_KEYSTORE_BASE64: ${{ secrets.ORCA_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$ORCA_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/orca-release.keystore"
+
+      - name: Build the signed release APK
+        if: needs.prepare.outputs.android_enabled == 'true'
+        shell: bash
+        env:
+          ORCA_ANDROID_REQUIRE_RELEASE_SIGNING: 'true'
+          ORCA_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/orca-release.keystore
+          ORCA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ORCA_ANDROID_KEYSTORE_PASSWORD }}
+          ORCA_ANDROID_KEY_ALIAS: ${{ secrets.ORCA_ANDROID_KEY_ALIAS }}
+          ORCA_ANDROID_KEY_PASSWORD: ${{ secrets.ORCA_ANDROID_KEY_PASSWORD }}
+        run: cd android && ./gradlew assembleRelease --parallel --build-cache
+
+      - name: Remove the release keystore
+        if: always() && needs.prepare.outputs.android_enabled == 'true'
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/orca-release.keystore"
+
+      - name: Verify and stage the APK
+        if: needs.prepare.outputs.android_enabled == 'true'
+        shell: bash
+        env:
+          BUILD_STAMP: ${{ needs.prepare.outputs.build_stamp }}
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$apk"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ]; then
+            echo "::error::Android SDK location is not set."
+            exit 1
+          fi
+          apksigner="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          if [ -z "$apksigner" ]; then
+            echo "::error::apksigner was not found in the Android SDK."
+            exit 1
+          fi
+          "$apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/apk-certs.txt"
+          grep -q 'Signer #1 certificate SHA-256 digest' "$RUNNER_TEMP/apk-certs.txt"
+          if grep -qi 'Android Debug' "$RUNNER_TEMP/apk-certs.txt"; then
+            echo "::error::The APK is debug-signed."
+            exit 1
+          fi
+          mobile_version="$(node -p "require('./app.json').expo.version")"
+          asset="orca-android-${mobile_version}-custom.${BUILD_STAMP}.apk"
+          cp "$apk" "$RUNNER_TEMP/$asset"
+          sha256="$(sha256sum "$RUNNER_TEMP/$asset" | cut -d' ' -f1)"
+          printf '%s *%s\n' "$sha256" "$asset" > "$RUNNER_TEMP/$asset.sha256"
+          echo "Staged $asset ($sha256)"
+
+      - name: Upload the APK artifact
+        if: needs.prepare.outputs.android_enabled == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: custom-android-apk
+          path: |
+            ${{ runner.temp }}/orca-android-*.apk
+            ${{ runner.temp }}/orca-android-*.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  android-publish:
+    name: Attach the APK to the release
+    needs: [prepare, windows, android]
+    if: needs.prepare.outputs.android_enabled == 'true' && needs.windows.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download the APK artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: custom-android-apk
+          path: ${{ runner.temp }}/android-apk
+
+      - name: Upload the APK, verify the release assets, and promote it
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=("$RUNNER_TEMP"/android-apk/*.apk "$RUNNER_TEMP"/android-apk/*.apk.sha256)
+          if [ "${#assets[@]}" -ne 2 ]; then
+            echo "::error::Expected one APK and one checksum, found ${#assets[@]} files."
+            exit 1
+          fi
+          gh release upload "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          names="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          echo "$names"
+          # The updater only sees a complete release: installer, blockmap, latest.yml, and APK.
+          for required in orca-windows-setup.exe orca-windows-setup.exe.blockmap latest.yml; do
+            grep -qx "$required" <<<"$names" || { echo "::error::Release is missing $required."; exit 1; }
+          done
+          grep -q '^orca-android-.*\.apk$' <<<"$names" || { echo "::error::Release is missing the APK."; exit 1; }
+          # Promote only after the complete asset set exists. A failed Android build leaves the
+          # release non-latest, so the updater never observes a release without the APK.
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --latest
+          echo "Promoted $TAG to latest."
+
+  prune:
+    name: Prune old custom releases
+    needs: [prepare, windows, android-publish]
+    if: always() && needs.windows.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Keep only the five newest custom releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_TAG: ${{ needs.prepare.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          rows="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
+            --json tagName,publishedAt,isDraft \
+            --jq '.[] | select(.isDraft | not) | select((.publishedAt // "") != "") | select(.tagName | test("^v[^/]+-custom\\.[0-9]{14}$")) | [.publishedAt, .tagName] | @tsv' \
+            | sort -r)"
+          total=0
+          if [ -n "$rows" ]; then
+            total="$(printf '%s\n' "$rows" | wc -l | tr -d ' ')"
+          fi
+          echo "Found $total custom releases."
+          if [ "$total" -le 5 ]; then
+            echo "Nothing to prune."
+            exit 0
+          fi
+          printf '%s\n' "$rows" | tail -n +6 | while IFS=$'\t' read -r published tag; do
+            [ -n "$tag" ] || continue
+            if [ "$tag" = "$CURRENT_TAG" ]; then
+              echo "::warning::Refusing to prune the current release $tag."
+              continue
+            fi
+            echo "Pruning $tag (published $published)"
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag ||
+              echo "::warning::Could not prune $tag."
+          done
