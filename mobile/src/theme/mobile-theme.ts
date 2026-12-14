@@ -227,6 +227,20 @@ export function paletteForScheme(scheme: MobileColorScheme): MobilePalette {
   return palettes[scheme]
 }
 
+/** How much of a chat or page surface stays opaque over a saved background image. */
+export const backgroundVeilOpacity = 0.8
+
+/** A six-digit palette colour at the given opacity, for a veil over a background image. */
+export function withAlpha(color: string, opacity: number): string {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) {
+    return color
+  }
+  const alpha = Math.round(Math.min(1, Math.max(0, opacity)) * 255)
+    .toString(16)
+    .padStart(2, '0')
+  return `${color}${alpha}`
+}
+
 let currentScheme: MobileColorScheme = 'dark'
 const schemeListeners = new Set<() => void>()
 

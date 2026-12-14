@@ -3,10 +3,9 @@ import { StyleSheet } from 'react-native'
 import { themedStyleSheet } from '../theme/themed-styles'
 
 export const mobileSessionFrameStylesSheet = themedStyleSheet((colors) => ({
-  // Every tab sits on the chat's ground; only the terminal pane draws its own.
+  // Tabs paint their own ground over the saved picture; this frame stays clear.
   container: {
-    flex: 1,
-    backgroundColor: colors.chatCanvas
+    flex: 1
   },
   kavInner: {
     flex: 1

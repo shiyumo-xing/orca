@@ -6,6 +6,12 @@ import type {
 } from './mobile-web-shell-session-contract'
 import { runShellEffect, type ShellEffectContext } from './mobile-web-shell-session-effects'
 
+// Do not promise a retry: the shell schedules no second update attempt.
+export const UPDATE_NOTICE_MESSAGE: Readonly<Record<MobileWebShellUpdateNotice, string>> = {
+  'update-failed':
+    "Couldn't download the latest app from this host. Showing the last version that worked."
+}
+
 // One episode per failed update, kept while the reducer's notice stays set: a dismissal outlives a
 // same-document remount, and ordinary steps keep its identity so they cause no render.
 export type UpdateNoticeEpisode = {

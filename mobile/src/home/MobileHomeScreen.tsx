@@ -5,6 +5,7 @@ import { Alert, BackHandler, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { MobileBackgroundImageLayer } from '../background-image/MobileBackgroundImageLayer'
 import { useOpenMobileAccounts } from '../accounts/use-open-mobile-accounts'
 import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
@@ -16,7 +17,7 @@ import { useAgentListRowActions } from '../agents/use-agent-list-row-actions'
 import { AgentSpinnerActiveContext } from '../agents/presentation/agent-spinner-visibility'
 import { useOpenMobileTasks } from '../tasks/use-open-mobile-tasks'
 import { useOpenMobileAutomations } from '../automations/use-open-mobile-automations'
-import { spacing } from '../theme/mobile-theme'
+import { backgroundVeilOpacity, spacing, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import {
   useDisconnectHostClient,
@@ -237,6 +238,7 @@ export function MobileHomeScreen() {
   return (
     // Agent rows swipe; no gesture root sits above Home.
     <GestureHandlerRootView style={styles.fill}>
+      <MobileBackgroundImageLayer />
       <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.fill}>
           {HOME_TABS.map((id) =>
@@ -421,8 +423,8 @@ function HomeTabBarUnderKeyboard(props: { focused: boolean; children: ReactNode 
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  // Settings' grouped grey, so Home's white groups read in light.
-  container: { flex: 1, backgroundColor: colors.groupedPage },
+  // Settings' grouped grey, so Home's white groups read in light; the saved picture shows through at 20%.
+  container: { flex: 1, backgroundColor: withAlpha(colors.groupedPage, backgroundVeilOpacity) },
   fill: { flex: 1 },
   hidden: { display: 'none' }
 }))

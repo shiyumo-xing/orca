@@ -165,9 +165,10 @@ const stylesSheet = themedStyleSheet((colors, scheme) => {
   // The ground under the card: the panel colour dark, the off-white raised colour light.
   const ground = dark ? colors.bgPanel : colors.bgRaised
   return {
-    stage: { flex: 1, backgroundColor: ground, overflow: 'hidden' },
+    // Clear while the card is not aside: the chat's scroll layer carries the saved-picture veil.
+    stage: { flex: 1, overflow: 'hidden' },
     stageDocked: { flexDirection: 'row-reverse' },
-    card: { flex: 1, backgroundColor: colors.bgBase },
+    card: { flex: 1 },
     cardContent: { flex: 1 },
     cover: { position: 'absolute', top: 0, bottom: 0, left: 0, width: SIDEBAR_PEEK },
     cardAside: {
