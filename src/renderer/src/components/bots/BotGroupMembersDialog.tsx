@@ -16,7 +16,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useBots } from '@/lib/bot-catalog'
-import { refreshBotGroups } from '@/lib/bot-group-list'
+import { refreshBotGroups, useBotGroups } from '@/lib/bot-group-list'
 import { openCreatedBotGroup } from './bot-create-open'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
@@ -28,6 +28,7 @@ import { BotNameSuggestion, takeSuggestionOnTab } from './BotNameSuggestion'
 import { BotPickFilter, BotPickRows, FILTER_FROM, filterByName } from './BotPickList'
 import { BotGroupFaceCluster } from './BotGroupFaceCluster'
 import {
+  botsOutsideOtherGroups,
   groupMemberKeys,
   mixable,
   remoteRoster,
@@ -56,14 +57,20 @@ export function BotGroupMembersDialog({
   const t = useTranslate()
   const allListedBots = useBots()
   const listedBots = availableBots ?? allListedBots
+  const groups = useBotGroups()
+  // A bot joins one group only, so another group's members aren't offered here.
+  const selectableBots = useMemo(
+    () => botsOutsideOtherGroups(listedBots, groups, group),
+    [listedBots, groups, group]
+  )
   // A room on this computer can also hold bots on paired computers; a paired server's room holds
   // only that server's bots. A paired web window's bots all live on its one server.
   const canMix = !isPairedWebClientWindow() && (!group || group.hostId === LOCAL_EXECUTION_HOST_ID)
   // In a room here, a remote member whose computer isn't listed now still shows, so it can be
   // removed. Elsewhere (another computer's room, a paired web window) the remote roster isn't shown.
   const allBots = useMemo(
-    () => (canMix ? withUnlistedMembers(listedBots, group) : listedBots),
-    [canMix, listedBots, group]
+    () => (canMix ? withUnlistedMembers(selectableBots, group) : selectableBots),
+    [canMix, selectableBots, group]
   )
   const manyHosts = useMemo(
     () => !isPairedWebClientWindow() && new Set(allBots.map((bot) => bot.hostId)).size > 1,

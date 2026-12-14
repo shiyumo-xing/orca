@@ -1,7 +1,10 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import { callBotRpc } from '@/lib/bot-hosts'
-import { Trash2, Users } from 'lucide-react'
+import { ChevronDown, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
+import { cn } from '@/lib/class-names'
+import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agent-status-epoch-selector'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -20,6 +23,7 @@ import type { BotRowLine } from './bot-row-activity-line'
 import { botGroupStatus } from '../../../../shared/bots/bot-group-status'
 import { botGroupRowLine } from '../../../../shared/bots/bot-sidebar-entries'
 import { BotSidebarRow, type BotSidebarRowSelection } from './BotSidebarRow'
+import { FOLD_TOGGLE_CLASS } from './BotChatRowControls'
 import { BotRowWindowMenuItems } from './BotRowContextMenu'
 import { botErrorMessage, botErrorText } from './bot-presentation'
 import { botGroupFaces } from '../../../../shared/bots/bot-group-face-layout'
@@ -46,6 +50,7 @@ export function BotGroupRow({
   onManageMembers,
   onDelete,
   dragHandle = false,
+  fold = null,
   beginRename = false,
   onBeginRenameConsumed,
   selection
@@ -59,6 +64,8 @@ export function BotGroupRow({
   onManageMembers: () => void
   onDelete: () => void
   dragHandle?: boolean
+  /** The fold toggle for a group whose members the sidebar can list under it. */
+  fold?: { folded: boolean; onToggle: () => void } | null
   beginRename?: boolean
   onBeginRenameConsumed?: () => void
   selection?: BotSidebarRowSelection
@@ -100,6 +107,7 @@ export function BotGroupRow({
       status={status}
       isUnread={home.isUnread}
       isActive={isActive && !windowMarkerKey}
+      expanded={fold ? !fold.folded : undefined}
       dragHandle={dragHandle}
       beginRename={beginRename}
       onBeginRenameConsumed={onBeginRenameConsumed}
@@ -126,6 +134,11 @@ export function BotGroupRow({
       age={windowMarkerKey ? null : botRowLineAge(line, now, intlLocale)}
       line={
         windowMarkerKey ? null : <BotRowLineView line={line} unread={home.isUnread} now={now} />
+      }
+      trailing={
+        fold ? (
+          <BotGroupFoldToggle groupName={group.name} fold={fold} working={status === 'working'} />
+        ) : null
       }
       hoverDetails={() => (
         <BotGroupHoverDetails
@@ -162,6 +175,63 @@ export function BotGroupRow({
       }
       selection={selection}
     />
+  )
+}
+
+function BotGroupFoldToggle({
+  groupName,
+  fold,
+  working
+}: {
+  groupName: string
+  fold: { folded: boolean; onToggle: () => void }
+  /** The room is working: the row's working mark sits here, on the strip. */
+  working: boolean
+}): React.JSX.Element {
+  const t = useTranslate()
+  const statusId = useId()
+  const label = fold.folded
+    ? t('bots.groups.unfold', 'Unfold {{name}}', { name: groupName })
+    : t('bots.groups.fold', 'Fold {{name}}', { name: groupName })
+  return (
+    <button
+      type="button"
+      className={cn(
+        FOLD_TOGGLE_CLASS,
+        '-mt-1.25 -mr-1.5 -mb-1.25 min-w-10 gap-0.5 self-stretch rounded-none px-1.5 text-xs tabular-nums',
+        'focus-visible:ring-2 focus-visible:ring-inset',
+        'can-hover:pointer-fine:@max-[15rem]/bot-row:min-w-6 can-hover:pointer-fine:@max-[15rem]/bot-row:px-1'
+      )}
+      aria-label={label}
+      aria-describedby={working ? statusId : undefined}
+      aria-expanded={!fold.folded}
+      onClick={(event) => {
+        event.stopPropagation()
+        fold.onToggle()
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      {working ? (
+        <>
+          <span id={statusId} className="sr-only">
+            {getWorktreeStatusLabel('working')}
+          </span>
+          <span className="flex items-center">
+            <StatusIndicator status="working" showTooltip={false} />
+          </span>
+        </>
+      ) : null}
+      <span className="flex size-4 items-center justify-center">
+        <ChevronDown
+          className={cn(
+            'size-3.5 transition-transform',
+            fold.folded
+              ? '-rotate-90'
+              : "can-hover:opacity-0 group-hover/bot-row:opacity-100 [[class~='group/bot-row']:has(:focus-visible)_&]:opacity-100"
+          )}
+        />
+      </span>
+    </button>
   )
 }
 

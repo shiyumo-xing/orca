@@ -8722,6 +8722,7 @@
       "groupTurnInactive": "Diese Gruppenanfrage oder dieses Mitglied ist nicht mehr aktiv.",
       "groupBotUnavailable": "Dieser Bot ist pausiert oder nicht verfügbar. Es wurde kein anderer Bot eingesetzt.",
       "groupBotTwice": "Wähle jeden Bot nur einmal.",
+      "groupBotAlreadyGrouped": "{{name}} ist bereits in einer anderen Gruppe. Ein Bot kann nur einer Gruppe angehören.",
       "groupBotGone": "Ein ausgewählter Bot ist nicht mehr verfügbar.",
       "groupLocalOnly": "Gruppen unterstützen derzeit nur Bots auf diesem lokalen Host.",
       "groupChanged": "Die Gruppe hat sich geändert. Öffne diesen Dialog erneut und versuche es noch einmal.",

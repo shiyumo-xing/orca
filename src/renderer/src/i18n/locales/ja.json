@@ -33188,7 +33188,9 @@
       "notStarted": "未開始",
       "renameThreadNeedsHostUpdate": "スレッド名を変更するには、{{host}} の Orca を更新してください。",
       "claimWindowFailed": "このグループをこのウィンドウに追加できませんでした。",
-      "attachmentsHostUnreachable": "{{host}} に接続できません。オンラインで接続されていることを確認してから、もう一度お試しください。"
+      "attachmentsHostUnreachable": "{{host}} に接続できません。オンラインで接続されていることを確認してから、もう一度お試しください。",
+      "fold": "{{name}} を折りたたむ",
+      "unfold": "{{name}} を展開"
     },
     "import": {
       "nudgeOne": "{{app}} にボットが見つかりました。",
@@ -33710,6 +33712,7 @@
       "groupTurnInactive": "このグループリクエストまたはメンバーはもう有効ではありません。",
       "groupBotUnavailable": "このボットは一時停止中か利用できません。他のボットへの置き換えは行っていません。",
       "groupBotTwice": "各ボットは一度だけ選択してください。",
+      "groupBotAlreadyGrouped": "{{name}} はすでに別のグループにいます。ボットは 1 つのグループにしか参加できません。",
       "groupBotGone": "選択したボットは利用できなくなりました。",
       "groupLocalOnly": "グループは現在、このローカルホスト上のボットにのみ対応しています。",
       "groupChanged": "グループが変更されました。このダイアログを開き直してもう一度お試しください。",

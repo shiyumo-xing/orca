@@ -1802,6 +1802,7 @@
       "googleAccountsChanged": "Its Google accounts changed since you opened them. Check them and save again.",
       "groupAttachFailed": "Couldn't attach the files. Try sending again in a moment.",
       "groupAttachmentsUnavailable": "This computer can't take attachments right now. Try sending again in a moment.",
+      "groupBotAlreadyGrouped": "{{name}} is already in another group. A bot can join only one group.",
       "groupBotGone": "A selected bot is no longer available.",
       "groupBotTwice": "Choose each bot once.",
       "groupBotUnavailable": "This bot is paused or unavailable. No other bot was substituted.",
