@@ -363,7 +363,7 @@ export function MobileNativeChatView({
   )
 
   if (readFailedFinally && emptyStateView) {
-    return <View style={rootStyle}>{emptyStateView}</View>
+    return <View style={[rootStyle, styles.emptyStateVeil]}>{emptyStateView}</View>
   }
 
   const body =

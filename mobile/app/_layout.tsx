@@ -18,6 +18,7 @@ import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
 import * as Notifications from 'expo-notifications'
 import { APPEARANCE_STORAGE_KEY, startMobileAppearance } from '../src/theme/mobile-appearance'
+import { startMobileBackgroundImage } from '../src/background-image/mobile-background-image'
 import { themedStyleSheet, useThemedStyles } from '../src/theme/themed-styles'
 import { useMobileColorScheme, useMobileColors } from '../src/theme/use-mobile-color-scheme'
 import { navigationThemeForScheme } from '../src/theme/navigation-theme'
@@ -72,6 +73,8 @@ const appearanceReady = startMobileAppearance(
 )
 // Likewise the UI language: the saved choice and its catalog load under the splash.
 const languageReady = startMobileUiLanguage(bootPreferences.then(([, language = null]) => language))
+// The saved picture loads under the splash too, so the first Home frame is already complete.
+const backgroundImageReady = startMobileBackgroundImage()
 
 // Create orca-desktop channel at boot: background FCM can arrive before socket subscription, and Android drops unknown-channel pushes.
 void ensureDesktopNotificationChannel().catch(() => {})
@@ -220,7 +223,7 @@ export default function RootLayout() {
       return
     }
     splashHiddenRef.current = true
-    await Promise.all([appearanceReady, languageReady])
+    await Promise.all([appearanceReady, languageReady, backgroundImageReady])
     // Let the language switch commit before revealing the first frame.
     await new Promise((resolve) => requestAnimationFrame(resolve))
     // Kick off native splash-hide immediately so a startDeviceStore() error can never leave the splash stuck.
@@ -269,6 +272,10 @@ export default function RootLayout() {
                     />
                     <Stack.Screen name="settings" options={{ headerShown: false }} />
                     <Stack.Screen name="appearance-settings" options={{ headerShown: false }} />
+                    <Stack.Screen
+                      name="background-image-settings"
+                      options={{ headerShown: false }}
+                    />
                     <Stack.Screen name="terminal-settings" options={{ headerShown: false }} />
                     <Stack.Screen name="terminal-font-settings" options={{ headerShown: false }} />
                     <Stack.Screen name="terminal-keys" options={{ headerShown: false }} />

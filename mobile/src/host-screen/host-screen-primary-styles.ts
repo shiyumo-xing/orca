@@ -1,9 +1,10 @@
+import { backgroundVeilOpacity, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
 export const hostScreenPrimaryStylesSheet = themedStyleSheet((colors) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.bgBase
+    backgroundColor: withAlpha(colors.bgBase, backgroundVeilOpacity)
   },
   topChromeSafeArea: {
     backgroundColor: colors.bgBase

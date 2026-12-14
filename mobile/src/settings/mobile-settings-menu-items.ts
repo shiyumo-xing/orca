@@ -1,6 +1,7 @@
 import {
   Bell,
   Globe,
+  Image as ImageIcon,
   Info,
   LifeBuoy,
   MessageSquare,
@@ -35,6 +36,12 @@ export function mobileSettingsMenuGroups({
         icon: SunMoon,
         value: appearanceValue,
         onPress: () => push('/appearance-settings')
+      },
+      {
+        id: 'backgroundImage',
+        label: t('settings.menuItems.backgroundImage', 'Background image'),
+        icon: ImageIcon,
+        onPress: () => push('/background-image-settings')
       },
       {
         id: 'notifications',

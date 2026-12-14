@@ -80,7 +80,8 @@
       "troubleshooting": "Troubleshooting",
       "about": "About",
       "chat": "Chat",
-      "updateAvailable": "Update available"
+      "updateAvailable": "Update available",
+      "backgroundImage": "Background image"
     },
     "defaultAgentView": {
       "title": "Default agent view",
@@ -236,6 +237,16 @@
       "title": "Shared links",
       "bots": "Bots",
       "description": "Links you’ve published."
+    },
+    "backgroundImage": {
+      "chooseFailed": "Couldn’t set the background",
+      "tooLarge": "Choose an image smaller than 24 MB.",
+      "tryAgain": "Please try another image.",
+      "title": "Background image",
+      "description": "Saved on this phone and shown behind Home, the workspace list and chats.",
+      "choose": "Choose image",
+      "selected": "Selected",
+      "remove": "Remove background image"
     }
   },
   "common": {

@@ -1,5 +1,12 @@
 import { StyleSheet } from 'react-native'
-import { feedback, radii, spacing, typography } from '../../theme/mobile-theme'
+import {
+  backgroundVeilOpacity,
+  feedback,
+  radii,
+  spacing,
+  typography,
+  withAlpha
+} from '../../theme/mobile-theme'
 import { themedStyleSheet } from '../../theme/themed-styles'
 
 const FLOATING_CONTROLS_BOTTOM = spacing.md
@@ -10,8 +17,11 @@ export const stylesSheet = themedStyleSheet((colors) => ({
   hidden: { display: 'none' },
   gestureRoot: { flex: 1 },
   root: {
-    flex: 1,
-    backgroundColor: colors.chatCanvas
+    flex: 1
+  },
+  // A chat with no list still needs a ground over the saved picture.
+  emptyStateVeil: {
+    backgroundColor: withAlpha(colors.chatCanvas, backgroundVeilOpacity)
   },
   inputLockStatusRow: {
     flexDirection: 'row',
