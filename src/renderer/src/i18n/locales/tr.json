@@ -32102,7 +32102,9 @@
       },
       "renameThreadNeedsHostUpdate": "İleti dizilerini yeniden adlandırmak için {{host}} üzerindeki Orca'yı güncelleyin.",
       "claimWindowFailed": "Bu grup bu pencereye eklenemedi.",
-      "attachmentsHostUnreachable": "{{host}} ana bilgisayarına ulaşılamıyor. Çevrimiçi ve bağlı olduğunu kontrol edip tekrar deneyin."
+      "attachmentsHostUnreachable": "{{host}} ana bilgisayarına ulaşılamıyor. Çevrimiçi ve bağlı olduğunu kontrol edip tekrar deneyin.",
+      "fold": "{{name}} bölümünü daralt",
+      "unfold": "{{name}} bölümünü genişlet"
     },
     "host": {
       "botWorkspaceUnavailable": "Bu ajanın çalışma alanı şu anda burada kullanılamıyor, bu yüzden sayfa orada açılamıyor.",
@@ -32679,6 +32681,7 @@
       "groupTurnInactive": "Bu grup isteği veya üye artık etkin değil.",
       "groupBotUnavailable": "Bu bot duraklatılmış veya kullanılamıyor. Yerine başka bir bot konmadı.",
       "groupBotTwice": "Her botu yalnızca bir kez seçin.",
+      "groupBotAlreadyGrouped": "{{name}} zaten başka bir grupta. Bir bot yalnızca bir gruba katılabilir.",
       "groupBotGone": "Seçilen bir bot artık kullanılamıyor.",
       "groupLocalOnly": "Gruplar şu an yalnızca bu yerel ana bilgisayardaki botları destekliyor.",
       "groupChanged": "Grup değişti. Bu iletişim kutusunu yeniden açıp tekrar deneyin.",

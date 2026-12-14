@@ -18,30 +18,14 @@ import * as remote from './bot-group-remote'
 import { closeMemberChat } from './bot-mail-chat'
 import { publishMembershipRevocation } from './bot-group-membership-revocation'
 import { removeBotGroupHome } from './bot-home-workspace'
-
-/** The bots behind these ids, refusing duplicates and bots this host cannot run in a room. */
-export function requireGroupBots(groups: BotGroupRuntime, ids: readonly string[]): Bot[] {
-  groups.runtime.bots.assertEnabled()
-  if (new Set(ids).size !== ids.length) {
-    throw new BotFailureError('groupBotTwice')
-  }
-  return ids.map((id) => {
-    const bot = groups.runtime.bots.list().find((bot) => bot.id === id)
-    if (!bot) {
-      throw new BotFailureError('groupBotGone')
-    }
-    if (bot.hostId !== 'local') {
-      throw new BotFailureError('groupLocalOnly')
-    }
-    return bot
-  })
-}
+import { assertBotsJoinOneGroup, requireGroupBots } from './bot-group-single-membership'
 
 export async function createBotGroup(
   groups: BotGroupRuntime,
   input: z.infer<typeof BotGroupCreate>
 ): Promise<BotGroup> {
   const bots = requireGroupBots(groups, input.botIds)
+  assertBotsJoinOneGroup(groups.store.list(), bots)
   const remoteMembers = await remote.resolveNewGroupRemoteMembers(groups, bots, input)
   const id = randomUUID()
   const members = await startMembers(groups, bots)
@@ -88,6 +72,7 @@ export async function updateBotGroup(
     const joiningBots = bots.filter(
       (bot) => !previous.members.some((member) => member.botId === bot.id)
     )
+    assertBotsJoinOneGroup(groups.store.list(), joiningBots, previous.id)
     // A bot that joins gets a session in every room, as each room's members do.
     const joining: BotGroupMember[][] = []
     try {

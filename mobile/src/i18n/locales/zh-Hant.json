@@ -8959,6 +8959,7 @@
       "groupTurnInactive": "這個群組請求或成員已不再有效。",
       "groupBotUnavailable": "這個機器人已暫停或無法使用。沒有改用其他機器人。",
       "groupBotTwice": "每個機器人只能選一次。",
+      "groupBotAlreadyGrouped": "{{name}} 已在另一個群組中。一個 Bot 只能加入一個群組。",
       "groupBotGone": "所選的一個機器人已無法使用。",
       "groupLocalOnly": "群組目前只支援這台本機主機上的機器人。",
       "groupChanged": "群組已變更。請重新開啟此對話框後重試。",

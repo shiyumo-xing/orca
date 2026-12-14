@@ -21,15 +21,19 @@ import {
   getHostKeyedBotSidebarEntries,
   poppedOutBotEntryKeys
 } from './bot-sidebar-entry-keys'
-import { BotSidebarDragFrame, BotSidebarEntry, type BotSidebarEntryDrag } from './BotSidebarEntry'
-import { BotGroupRow } from './BotGroupRow'
+import { BotSidebarEntry, type BotSidebarEntryDrag } from './BotSidebarEntry'
+import { BotGroupSidebarEntry } from './BotGroupSidebarEntry'
+import { useBotGroupSidebarEntries } from './bot-group-sidebar-members'
 import { SharedBotRequestRows } from './sharing/SharedBotRequestRows'
 import { useSharedBotRequests } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotGroupDelete } from './use-bot-group-delete'
 import { findBotGroupRoom, type BotGroup } from '../../../../shared/bots/bot-group'
 import { BotSidebarSectionHeader } from './BotSidebarSectionHeader'
 import { getFolderWorkspaceHostIdentity } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
-import { useBotHomeWorkers, useBotSidebarArrangement } from './use-bot-sidebar-arrangement'
+import {
+  useBotHomeWorkersByHostIdentity,
+  useBotSidebarArrangement
+} from './use-bot-sidebar-arrangement'
 
 import {
   LazyBotGroupMembersDialog,
@@ -122,24 +126,9 @@ export function SidebarBotsSection({
     () => poppedOutBotEntryKeys(savedEntries, ownershipIndex),
     [savedEntries, ownershipIndex]
   )
-  const savedHomeBots = useMemo(
-    () =>
-      savedEntries.map((entry) => ({
-        home: entry.home,
-        bot: entry.kind === 'bot' && !poppedOutEntryKeys.has(entry.id) ? entry.bot : null
-      })),
-    [savedEntries, poppedOutEntryKeys]
-  )
-  const savedHomeWorkers = useBotHomeWorkers(savedHomeBots)
-  const homeWorkersByHostIdentity = useMemo(
-    () =>
-      new Map(
-        savedEntries.map((entry, index) => [
-          getFolderWorkspaceHostIdentity(entry.home),
-          savedHomeWorkers[index]!
-        ])
-      ),
-    [savedEntries, savedHomeWorkers]
+  const { savedHomeWorkers, homeWorkersByHostIdentity } = useBotHomeWorkersByHostIdentity(
+    savedEntries,
+    poppedOutEntryKeys
   )
   const savedRows = useMemo(
     () => savedEntries.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
@@ -174,13 +163,20 @@ export function SidebarBotsSection({
       homeWorkersByHostIdentity
     ]
   )
-  const entries = useBotSidebarArrangement(
+  const arrangedEntries = useBotSidebarArrangement(
     savedEntries,
     savedHomeWorkers,
     asleepIds,
     sortSignals,
     poppedOutEntryKeys,
     { ignoreFilters: tabScoped }
+  )
+  // The main window lists a group's bots under its row, so they leave the top-level list; a
+  // popped-out bot window keeps every row as it was.
+  const { entries, memberEntriesByGroupId: groupMemberEntriesById } = useBotGroupSidebarEntries(
+    savedEntries,
+    arrangedEntries,
+    windowScoped
   )
   const selectionForEntry = useBotSidebarSelection({
     entries,
@@ -354,20 +350,20 @@ export function SidebarBotsSection({
                           setPendingRenameKey((c) => (c === entry.id ? null : c))
                       }
                       return entry.kind === 'group' ? (
-                        <BotSidebarDragFrame id={entry.id} drag={entryDrag}>
-                          <BotGroupRow
-                            group={entry.group}
-                            home={entry.home}
-                            members={botGroupMemberBots(entry.group, tabScoped ? allBots : bots)}
-                            isActive={!keyboardPreview && activeGroupId === entry.group.id}
-                            onOpen={onOpenBot}
-                            onManageMembers={() => setEditingGroup(entry.group)}
-                            onDelete={() => void deleteGroup(entry.group)}
-                            dragHandle={draggable}
-                            {...rename}
-                            selection={entrySelection}
-                          />
-                        </BotSidebarDragFrame>
+                        <BotGroupSidebarEntry
+                          entry={entry}
+                          members={botGroupMemberBots(entry.group, tabScoped ? allBots : bots)}
+                          memberEntries={groupMemberEntriesById?.get(entry.id)}
+                          isActive={!keyboardPreview && activeGroupId === entry.group.id}
+                          isActiveHome={isActiveHome}
+                          onOpenBot={onOpenBot}
+                          onManageMembers={() => setEditingGroup(entry.group)}
+                          onDelete={() => void deleteGroup(entry.group)}
+                          drag={entryDrag}
+                          dragHandle={draggable}
+                          {...rename}
+                          selection={entrySelection}
+                        />
                       ) : (
                         <BotSidebarEntry
                           bot={entry.bot}

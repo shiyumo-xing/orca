@@ -127,6 +127,37 @@ export function useBotHomeWorkers(
   )
 }
 
+/** Each saved entry's home workers, and again by host identity, as sorting and the folded preview
+ *  read them. A popped-out bot's home workers still count for its group's row alone. */
+export function useBotHomeWorkersByHostIdentity(
+  savedEntries: readonly Entry[],
+  poppedOutEntryKeys: ReadonlySet<string>
+): {
+  savedHomeWorkers: BotHomeWorkersEntry[]
+  homeWorkersByHostIdentity: ReadonlyMap<string, BotHomeWorkersEntry>
+} {
+  const savedHomeBots = useMemo(
+    () =>
+      savedEntries.map((entry) => ({
+        home: entry.home,
+        bot: entry.kind === 'bot' && !poppedOutEntryKeys.has(entry.id) ? entry.bot : null
+      })),
+    [savedEntries, poppedOutEntryKeys]
+  )
+  const savedHomeWorkers = useBotHomeWorkers(savedHomeBots)
+  const homeWorkersByHostIdentity = useMemo(
+    () =>
+      new Map(
+        savedEntries.map((entry, index) => [
+          getFolderWorkspaceHostIdentity(entry.home),
+          savedHomeWorkers[index]!
+        ])
+      ),
+    [savedEntries, savedHomeWorkers]
+  )
+  return { savedHomeWorkers, homeWorkersByHostIdentity }
+}
+
 type Entry = BotSidebarEntry<Bot, BotGroup, FolderWorkspace>
 type GroupEntry = Extract<Entry, { kind: 'group' }>
 

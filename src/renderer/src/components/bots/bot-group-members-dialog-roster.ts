@@ -13,6 +13,15 @@ import {
 // The members dialog's roster across computers: which hosts a room here can hold, and how a
 // group's saved remote members map to and from the catalog's bots.
 
+type GroupRosterShape = {
+  id: string
+  hostId: ExecutionHostId
+  members: BotGroup['members']
+  remoteMembers?: readonly Pick<BotGroupRemoteMember, 'botId' | 'environmentId'>[]
+}
+
+type RosterBot = { id: string; hostId: ExecutionHostId }
+
 /** A room here can hold this computer's bots and paired computers' bots, never an SSH host's. */
 export function mixable(hostId: ExecutionHostId): boolean {
   const parsed = parseRoutableExecutionHostId(hostId)
@@ -50,6 +59,34 @@ export function withUnlistedMembers(bots: readonly Bot[], group: BotGroup | unde
         ]
   )
   return unlisted.length === 0 ? [...bots] : [...bots, ...unlisted]
+}
+
+/** Whether `group` already holds `bot`: as a member on the bot's own computer, or as a remote
+ *  member of a room on another computer. */
+function groupHoldsBot(group: GroupRosterShape, bot: RosterBot): boolean {
+  if (group.hostId === bot.hostId && group.members.some((member) => member.botId === bot.id)) {
+    return true
+  }
+  const parsed = parseRoutableExecutionHostId(bot.hostId)
+  return (
+    parsed?.kind === 'runtime' &&
+    (group.remoteMembers ?? []).some(
+      (member) => member.botId === bot.id && member.environmentId === parsed.environmentId
+    )
+  )
+}
+
+/** The bots a group's dialog may offer: a bot in another group is left out, so a bot joins one
+ *  group only. Editing a group keeps its own members selectable. */
+export function botsOutsideOtherGroups<B extends RosterBot>(
+  bots: readonly B[],
+  groups: readonly GroupRosterShape[],
+  group: Pick<BotGroup, 'id'> | undefined
+): B[] {
+  return bots.filter(
+    (bot) =>
+      !groups.some((candidate) => candidate.id !== group?.id && groupHoldsBot(candidate, bot))
+  )
 }
 
 /** The group's members by host-qualified key, local ones first as saved, then remote ones. */

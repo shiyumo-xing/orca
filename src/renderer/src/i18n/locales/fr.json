@@ -33374,7 +33374,9 @@
       "peerReadItems": "{{bot}} a lu une mise à jour de ses éléments",
       "pickLocalBot": "Choisissez un bot sur cet ordinateur",
       "claimWindowFailed": "Impossible d’ajouter ce groupe à cette fenêtre.",
-      "attachmentsHostUnreachable": "Impossible de joindre {{host}}. Vérifiez qu’il est en ligne et connecté, puis réessayez."
+      "attachmentsHostUnreachable": "Impossible de joindre {{host}}. Vérifiez qu’il est en ligne et connecté, puis réessayez.",
+      "fold": "Replier {{name}}",
+      "unfold": "Déplier {{name}}"
     },
     "import": {
       "nudgeOne": "Nous avons trouvé un bot dans {{app}}.",
@@ -33765,6 +33767,7 @@
       "groupTurnInactive": "Cette demande de groupe ou ce membre n’est plus actif.",
       "groupBotUnavailable": "Ce bot est en pause ou indisponible. Aucun autre bot ne l’a remplacé.",
       "groupBotTwice": "Choisissez chaque bot une seule fois.",
+      "groupBotAlreadyGrouped": "{{name}} est déjà dans un autre groupe. Un bot ne peut rejoindre qu’un seul groupe.",
       "groupBotGone": "Un bot sélectionné n’est plus disponible.",
       "groupLocalOnly": "Les groupes ne prennent en charge pour l’instant que les bots de cet hôte local.",
       "groupChanged": "Le groupe a changé. Rouvrez cette boîte de dialogue et réessayez.",
