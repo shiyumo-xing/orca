@@ -339,7 +339,8 @@ jobs:
           mkdir -p .build
           cat > .build/custom-build-smoke-windows.mjs <<'SMOKE_EOF'
           import { spawn, spawnSync } from 'node:child_process'
-          import { readFileSync } from 'node:fs'
+          import { readFileSync, readdirSync } from 'node:fs'
+          import { join } from 'node:path'
           import { setTimeout as delay } from 'node:timers/promises'
           import { parseArgs } from 'node:util'
           import WebSocket from 'ws'
@@ -349,31 +350,60 @@ jobs:
             options: {
               'app-exe': { type: 'string' },
               asar: { type: 'string' },
+              'asar-unpacked': { type: 'string' },
               'app-update': { type: 'string' },
               port: { type: 'string', default: '9333' },
               'timeout-seconds': { type: 'string', default: '240' }
             }
           })
-          for (const name of ['app-exe', 'asar', 'app-update']) {
+          for (const name of ['app-exe', 'asar', 'asar-unpacked', 'app-update']) {
             if (!values[name]) {
               throw new Error(`Missing --${name}`)
             }
           }
 
           // The packaged renderer must carry the appearance pane and the background-image
-          // setting. These are the string literals the bundled UI uses for both.
+          // setting. out/renderer/** is asar-unpacked, so the chunks live under
+          // app.asar.unpacked, not inside app.asar; search both and still require every marker.
           const asar = readFileSync(values.asar)
+          const unpackedDir = values['asar-unpacked']
+          const unpackedChunks = []
+          const walk = (dir) => {
+            for (const entry of readdirSync(dir, { withFileTypes: true })) {
+              const entryPath = join(dir, entry.name)
+              if (entry.isDirectory()) {
+                walk(entryPath)
+              } else if (entry.isFile()) {
+                unpackedChunks.push(readFileSync(entryPath))
+              }
+            }
+          }
+          walk(unpackedDir)
+          if (unpackedChunks.length === 0) {
+            throw new Error(`No unpacked renderer files under ${unpackedDir}`)
+          }
+          const unpackedRenderer = Buffer.concat(unpackedChunks)
           for (const marker of [
             'AppearancePane.sidebarBackgroundImage',
             'AppearancePane.interfaceTitle',
             'auto.components.settings.Settings.2b4474780a',
             'backgroundImageMode'
           ]) {
-            if (!asar.includes(Buffer.from(marker))) {
-              throw new Error(`Packaged app.asar is missing the feature marker "${marker}"`)
+            const needle = Buffer.from(marker)
+            const inAsar = asar.includes(needle)
+            const inUnpacked = unpackedRenderer.includes(needle)
+            if (!inAsar && !inUnpacked) {
+              throw new Error(
+                `Packaged renderer is missing the feature marker "${marker}" (searched app.asar and ${unpackedDir})`
+              )
             }
+            console.log(
+              `SMOKE OK: feature marker "${marker}" found in ${inUnpacked ? 'app.asar.unpacked renderer' : 'app.asar'}`
+            )
           }
-          console.log('SMOKE OK: packaged frontend contains the appearance and background-image markers')
+          console.log(
+            `SMOKE OK: packaged renderer contains the appearance and background-image markers (${unpackedChunks.length} unpacked files)`
+          )
 
           // The package's publish config must point at the fork.
           const updateConfig = parseYaml(readFileSync(values['app-update'], 'utf8'))
@@ -546,14 +576,20 @@ jobs:
           }
           $resources = Join-Path $appExe.Directory.FullName 'resources'
           $asar = Join-Path $resources 'app.asar'
+          # out/renderer/** is asar-unpacked, so the renderer chunks live outside app.asar.
+          $unpackedRenderer = Join-Path $resources 'app.asar.unpacked\out\renderer'
           $appUpdate = Join-Path $resources 'app-update.yml'
           foreach ($path in @($asar, $appUpdate)) {
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
               throw "Missing installed resource: $path"
             }
           }
+          if (-not (Test-Path -LiteralPath $unpackedRenderer -PathType Container)) {
+            throw "Missing installed unpacked renderer: $unpackedRenderer"
+          }
           "ORCA_SMOKE_APP_EXE=$($appExe.FullName)" >> $env:GITHUB_ENV
           "ORCA_SMOKE_ASAR=$asar" >> $env:GITHUB_ENV
+          "ORCA_SMOKE_ASAR_UNPACKED=$unpackedRenderer" >> $env:GITHUB_ENV
           "ORCA_SMOKE_APP_UPDATE=$appUpdate" >> $env:GITHUB_ENV
           Write-Host "Installed Orca at $($appExe.FullName)"
 
@@ -565,6 +601,7 @@ jobs:
           node .build/custom-build-smoke-windows.mjs \
             --app-exe "$ORCA_SMOKE_APP_EXE" \
             --asar "$ORCA_SMOKE_ASAR" \
+            --asar-unpacked "$ORCA_SMOKE_ASAR_UNPACKED" \
             --app-update "$ORCA_SMOKE_APP_UPDATE" \
             --port 9333 \
             --timeout-seconds 240
@@ -632,7 +669,7 @@ jobs:
             echo "### Windows 冒烟检查"
             echo ""
             echo "- 静默安装与主窗口渲染（CDP 页面目标 + React 根节点）：$SMOKE_OUTCOME"
-            echo "- 外观设置页与背景图设置项：只对安装后的 app.asar 做特征字符串断言，未做 UI 点击验证。"
+            echo "- 外观设置页与背景图设置项：对安装后的 app.asar 与 app.asar.unpacked/out/renderer 做特征字符串断言，未做 UI 点击验证。"
             echo "- 更新源：app-update.yml 已断言指向 shiyumo-xing/orca；桌面端运行时更新地址仍硬编码指向 stablyai/orca。"
             echo "- Release: $TAG"
             if [ "$ANDROID_ENABLED" = 'true' ]; then
@@ -743,6 +780,8 @@ jobs:
         shell: bash
         env:
           BUILD_STAMP: ${{ needs.prepare.outputs.build_stamp }}
+          # Upload key certificate fingerprint (CN=Orca Custom, O=shiyumo-xing).
+          EXPECTED_ANDROID_CERT_SHA256: de5eaf8d7496ade3e1d0247b833f1a25f003d404297178b4831273d167980ced
         run: |
           set -euo pipefail
           apk=android/app/build/outputs/apk/release/app-release.apk
@@ -757,12 +796,25 @@ jobs:
             echo "::error::apksigner was not found in the Android SDK."
             exit 1
           fi
+          # Fails on an unsigned or cryptographically invalid APK (non-zero exit under pipefail).
           "$apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/apk-certs.txt"
-          grep -q 'Signer #1 certificate SHA-256 digest' "$RUNNER_TEMP/apk-certs.txt"
+          # Current build-tools print "V3.0 Signer: certificate SHA-256 digest: <hex>"; older ones
+          # print "Signer #1 certificate SHA-256 digest:". Match the line by its suffix, then pin
+          # the upload key so a different signer cannot pass.
+          cert_sha256="$(awk 'match($0, /certificate SHA-256 digest:[[:space:]]*[0-9a-fA-F]{64}/) { value = substr($0, RSTART, RLENGTH); sub(/^.*digest:[[:space:]]*/, "", value); print tolower(value); exit }' "$RUNNER_TEMP/apk-certs.txt")"
+          if [ -z "$cert_sha256" ]; then
+            echo "::error::apksigner reported no certificate SHA-256 digest; refusing an unsigned or unreadable APK."
+            exit 1
+          fi
+          if [ "$cert_sha256" != "$EXPECTED_ANDROID_CERT_SHA256" ]; then
+            echo "::error::The APK is signed by an unexpected certificate ($cert_sha256), expected $EXPECTED_ANDROID_CERT_SHA256."
+            exit 1
+          fi
           if grep -qi 'Android Debug' "$RUNNER_TEMP/apk-certs.txt"; then
             echo "::error::The APK is debug-signed."
             exit 1
           fi
+          echo "APK certificate SHA-256 verified: $cert_sha256"
           mobile_version="$(node -p "require('./app.json').expo.version")"
           asset="orca-android-${mobile_version}-custom.${BUILD_STAMP}.apk"
           cp "$apk" "$RUNNER_TEMP/$asset"
