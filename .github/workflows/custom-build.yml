@@ -367,22 +367,21 @@ jobs:
           // app.asar.unpacked, not inside app.asar; search both and still require every marker.
           const asar = readFileSync(values.asar)
           const unpackedDir = values['asar-unpacked']
-          const unpackedChunks = []
+          const unpackedFiles = []
           const walk = (dir) => {
             for (const entry of readdirSync(dir, { withFileTypes: true })) {
               const entryPath = join(dir, entry.name)
               if (entry.isDirectory()) {
                 walk(entryPath)
               } else if (entry.isFile()) {
-                unpackedChunks.push(readFileSync(entryPath))
+                unpackedFiles.push({ path: entryPath, data: readFileSync(entryPath) })
               }
             }
           }
           walk(unpackedDir)
-          if (unpackedChunks.length === 0) {
+          if (unpackedFiles.length === 0) {
             throw new Error(`No unpacked renderer files under ${unpackedDir}`)
           }
-          const unpackedRenderer = Buffer.concat(unpackedChunks)
           for (const marker of [
             'AppearancePane.sidebarBackgroundImage',
             'AppearancePane.interfaceTitle',
@@ -390,19 +389,17 @@ jobs:
             'backgroundImageMode'
           ]) {
             const needle = Buffer.from(marker)
-            const inAsar = asar.includes(needle)
-            const inUnpacked = unpackedRenderer.includes(needle)
-            if (!inAsar && !inUnpacked) {
+            const unpackedMatch = unpackedFiles.find((file) => file.data.includes(needle))
+            const foundIn = unpackedMatch?.path ?? (asar.includes(needle) ? values.asar : null)
+            if (!foundIn) {
               throw new Error(
                 `Packaged renderer is missing the feature marker "${marker}" (searched app.asar and ${unpackedDir})`
               )
             }
-            console.log(
-              `SMOKE OK: feature marker "${marker}" found in ${inUnpacked ? 'app.asar.unpacked renderer' : 'app.asar'}`
-            )
+            console.log(`SMOKE OK: feature marker "${marker}" found in ${foundIn}`)
           }
           console.log(
-            `SMOKE OK: packaged renderer contains the appearance and background-image markers (${unpackedChunks.length} unpacked files)`
+            `SMOKE OK: packaged renderer contains the appearance and background-image markers (${unpackedFiles.length} unpacked files)`
           )
 
           // The package's publish config must point at the fork.
@@ -837,7 +834,7 @@ jobs:
   android-publish:
     name: Attach the APK to the release
     needs: [prepare, windows, android]
-    if: needs.prepare.outputs.android_enabled == 'true' && needs.windows.result == 'success'
+    if: needs.prepare.outputs.android_enabled == 'true' && needs.windows.result == 'success' && needs.android.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
