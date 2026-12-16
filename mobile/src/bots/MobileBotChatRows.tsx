@@ -21,7 +21,7 @@ import { MotionView } from '../components/motion/css-transition'
 import { pressFeedbackStyle } from '../components/controls/press-feedback'
 import { useReduceMotion } from '../platform/accessibility/use-reduced-motion'
 import { triggerMediumImpact } from '../platform/haptics/haptics'
-import { spacing, type } from '../theme/mobile-theme'
+import { backgroundSurfaceOpacity, spacing, type, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { agentDotState, formatTimeAgo } from '../worktree/agent-lineage/agent-row-display'
@@ -361,5 +361,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingLeft: LINE_INDENT + DEPTH_STEP,
     paddingRight: spacing.lg
   },
-  active: { backgroundColor: colors.bgPanel }
+  active: { backgroundColor: withAlpha(colors.bgPanel, backgroundSurfaceOpacity) }
 }))

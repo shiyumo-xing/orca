@@ -14,7 +14,7 @@ import { SwipeRowActions } from '../components/list/SwipeRowActions'
 import { HOME_ROW_TEXT_INSET, homeListStylesSheet } from '../home/home-list-styles'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { triggerMediumImpact } from '../platform/haptics/haptics'
-import { spacing, type } from '../theme/mobile-theme'
+import { backgroundSurfaceOpacity, spacing, type, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { HostProfile } from '../host-catalog/host-profile'
@@ -342,8 +342,8 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
 const stylesSheet = themedStyleSheet((colors) => ({
   text: { flex: 1, minWidth: 0, paddingTop: 9, paddingBottom: 10, paddingRight: 14, gap: 3 },
   titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  // Opaque so a swipe's actions stay hidden until the row slides off them.
-  row: { backgroundColor: colors.sheetGroup },
+  // Semi-transparent so the saved picture reads through; SwipeRowActions hides its actions at rest.
+  row: { backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacity) },
   title: { ...type.rowTitle, flex: 1, minWidth: 0, fontWeight: '500', color: colors.textPrimary },
   titleUnread: { fontWeight: '600' },
   time: { ...type.meta, flexShrink: 0, color: colors.textMuted },

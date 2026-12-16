@@ -1,5 +1,12 @@
 import { StyleSheet } from 'react-native'
-import { feedback, radii, spacing, typography } from '../../theme/mobile-theme'
+import {
+  backgroundSurfaceOpacity,
+  feedback,
+  radii,
+  spacing,
+  typography,
+  withAlpha
+} from '../../theme/mobile-theme'
 import { themedStyleSheet } from '../../theme/themed-styles'
 import { WORKTREE_ROW_LAYOUT } from './worktree-list-row-layout'
 
@@ -13,15 +20,15 @@ export const worktreeListRowStylesSheet = themedStyleSheet((colors) => ({
     // Reserve the active accent bar width so active/inactive rows align.
     borderLeftWidth: WORKTREE_ROW_LAYOUT.accentWidth,
     borderLeftColor: 'transparent',
-    // Opaque, so a swipe's action shows only where the row has moved off it.
-    backgroundColor: colors.bgBase
+    // Semi-transparent so the saved picture reads through; SwipeRowActions hides its actions at rest.
+    backgroundColor: withAlpha(colors.bgBase, backgroundSurfaceOpacity)
   },
   // The desktop's paused bot: its row and workspaces at 60%.
   worktreeRowDimmed: {
     opacity: 0.6
   },
   worktreeRowPressed: {
-    backgroundColor: colors.bgRaised
+    backgroundColor: withAlpha(colors.bgRaised, backgroundSurfaceOpacity)
   },
   // The active row already wears bgPanel, so its press needs a wash that reads over it.
   worktreeRowActivePressed: {
@@ -29,7 +36,7 @@ export const worktreeListRowStylesSheet = themedStyleSheet((colors) => ({
   },
   // Match desktop focused-worktree card with raised fill and left accent.
   worktreeRowActive: {
-    backgroundColor: colors.bgPanel,
+    backgroundColor: withAlpha(colors.bgPanel, backgroundSurfaceOpacity),
     // Use desktop active-tab neutral accent, not blue.
     borderLeftColor: colors.textSecondary
   },

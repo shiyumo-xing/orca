@@ -6,7 +6,8 @@ import { NavBar } from '../components/nav-bar/NavBar'
 import { NavBarButton, NavBarButtonOnSheetContext } from '../components/nav-bar/NavBarButton'
 import { ListGroup, LIST_ROW_PADDING, SectionHeader } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { spacing } from '../theme/mobile-theme'
+import { MobileBackgroundImageLayer } from '../background-image/MobileBackgroundImageLayer'
+import { backgroundVeilOpacity, spacing, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 
 type SettingsNavBarProps = {
@@ -60,20 +61,24 @@ export function SettingsScreen({
   const settingsScreenStyles = useThemedStyles(settingsScreenStylesSheet)
   const insets = useSafeAreaInsets()
   return (
-    <SafeAreaView style={settingsScreenStyles.container} edges={['top']}>
-      <SettingsNavBar title={title} onBack={onBack} trailing={trailing} />
-      <ScrollView
-        contentContainerStyle={[
-          settingsScreenStyles.scrollContent,
-          fillContent && settingsScreenStyles.fill,
-          { paddingBottom: insets.bottom + spacing.xl }
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        {children}
-      </ScrollView>
-      {overlays}
-    </SafeAreaView>
+    <View style={settingsScreenStyles.root}>
+      {/* The saved picture sits under the page's 80% veil, never above a group. */}
+      <MobileBackgroundImageLayer />
+      <SafeAreaView style={settingsScreenStyles.container} edges={['top']}>
+        <SettingsNavBar title={title} onBack={onBack} trailing={trailing} />
+        <ScrollView
+          contentContainerStyle={[
+            settingsScreenStyles.scrollContent,
+            fillContent && settingsScreenStyles.fill,
+            { paddingBottom: insets.bottom + spacing.xl }
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
+        {overlays}
+      </SafeAreaView>
+    </View>
   )
 }
 
@@ -142,8 +147,13 @@ export function SettingsEmptyRow({ children }: { children: ReactNode }) {
 }
 
 export const settingsScreenStylesSheet = themedStyleSheet((colors) => ({
-  container: { flex: 1, backgroundColor: colors.groupedPage },
-  bar: { backgroundColor: colors.groupedPage },
+  // The picture layer sits beside this, under the screen's single 80% veil.
+  root: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: withAlpha(colors.groupedPage, backgroundVeilOpacity)
+  },
+  bar: { backgroundColor: 'transparent' },
   scrollContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   fill: { flexGrow: 1 },
   untitledGap: { marginTop: spacing.lg },

@@ -230,6 +230,9 @@ export function paletteForScheme(scheme: MobileColorScheme): MobilePalette {
 /** How much of a chat or page surface stays opaque over a saved background image. */
 export const backgroundVeilOpacity = 0.8
 
+/** How much of a card, list group or row stays opaque over the saved picture, so it still reads through. */
+export const backgroundSurfaceOpacity = 0.55
+
 /** A six-digit palette colour at the given opacity, for a veil over a background image. */
 export function withAlpha(color: string, opacity: number): string {
   if (!/^#[0-9a-f]{6}$/i.test(color)) {

@@ -17,7 +17,7 @@ import { MotionView } from '../components/motion/css-transition'
 import { pressFeedbackStyle } from '../components/controls/press-feedback'
 import { useReduceMotion } from '../platform/accessibility/use-reduced-motion'
 import { triggerMediumImpact } from '../platform/haptics/haptics'
-import { spacing, type } from '../theme/mobile-theme'
+import { backgroundSurfaceOpacity, spacing, type, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { AgentSpinner } from '../agents/presentation/AgentSpinner'
 import { intlLocaleFor } from '../i18n/ui-intl-locale'
@@ -420,5 +420,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
   previewDimmed: { color: colors.textMuted },
   previewAsking: { color: colors.agentQuestion },
   age: { ...type.meta, color: colors.textMuted },
-  active: { backgroundColor: colors.bgPanel }
+  active: { backgroundColor: withAlpha(colors.bgPanel, backgroundSurfaceOpacity) }
 }))

@@ -7,7 +7,7 @@ import {
   type ScrollViewInstance
 } from 'react-native'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
-import { backgroundVeilOpacity, withAlpha } from '../../../../theme/mobile-theme'
+import { withAlpha } from '../../../../theme/mobile-theme'
 // Reverse anchoring gives scrollTop=0 at the tail and negative offsets above; disable browser anchoring because the list restores parked readers itself.
 export function MobileNativeChatPageScroll({
   ref,
@@ -35,9 +35,9 @@ const pageScrollSheet = themedStyleSheet((colors) => {
   const endAnchored: EndAnchored = {
     flexDirection: 'column-reverse',
     overflowAnchor: 'none',
-    // Some Android GPUs draw a transparent scroller's pixels black during selection (#36553), so keep a fill:
-    // the saved picture shows through the 20% the chat canvas leaves clear.
-    backgroundColor: withAlpha(colors.chatCanvas, backgroundVeilOpacity)
+    // Some Android GPUs draw a transparent scroller's pixels black during selection (#36553), so keep a
+    // faint fill: the chat view's own 80% veil still carries the saved picture to this list.
+    backgroundColor: withAlpha(colors.chatCanvas, 0.15)
   }
   return {
     endAnchored,
