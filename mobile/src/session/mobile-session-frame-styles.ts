@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native'
 
+import { backgroundVeilOpacity, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
 export const mobileSessionFrameStylesSheet = themedStyleSheet((colors) => ({
@@ -19,7 +20,8 @@ export const mobileSessionFrameStylesSheet = themedStyleSheet((colors) => ({
     minWidth: 0
   },
   sessionChrome: {
-    backgroundColor: colors.chatCanvas
+    // The header's own 80% veil, so the saved picture reaches the top of the chat.
+    backgroundColor: withAlpha(colors.chatCanvas, backgroundVeilOpacity)
   },
   contentFrame: {
     flex: 1,

@@ -149,7 +149,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     paddingTop: 6,
     paddingHorizontal: spacing.xs,
-    backgroundColor: colors.bgBase,
+    // Clear over Home's veiled container, so the saved picture reaches the tab strip too.
+    backgroundColor: 'transparent',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.borderSubtle
   },

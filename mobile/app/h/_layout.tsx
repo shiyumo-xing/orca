@@ -13,6 +13,7 @@ import {
 } from '../../src/storage/preferences'
 import { HostProtocolGate } from '../../src/components/host-connection/HostProtocolGate'
 import { HostScreen } from '../../src/host-screen/HostScreen'
+import { MobileBackgroundImageLayer } from '../../src/background-image/MobileBackgroundImageLayer'
 import { HostStack } from '../../src/navigation/host-stack'
 import { RouteShownContext, useRouteShown } from '../../src/navigation/route-shown'
 import { AgentSpinnerActiveContext } from '../../src/agents/presentation/agent-spinner-visibility'
@@ -143,6 +144,8 @@ export default function HostGroupLayout() {
       {/* One dictation per host document, outliving the session screen that started it. */}
       <MobileDictationHostProvider>
         <View style={[styles.row, overlayRoute && styles.transparent]}>
+          {/* One saved picture for the workspace list and the detail pane it folds onto. */}
+          <MobileBackgroundImageLayer />
           {sidebarMounted ? (
             <View
               ref={sidebarRef}
@@ -195,7 +198,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
   row: {
     flex: 1,
     flexDirection: 'row',
-    backgroundColor: colors.bgBase
+    // Clear: each pane draws its own veil over the saved picture behind it.
+    backgroundColor: 'transparent'
   },
   transparent: {
     backgroundColor: 'transparent'

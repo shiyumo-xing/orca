@@ -17,10 +17,8 @@ export const stylesSheet = themedStyleSheet((colors) => ({
   hidden: { display: 'none' },
   gestureRoot: { flex: 1 },
   root: {
-    flex: 1
-  },
-  // A chat with no list still needs a ground over the saved picture.
-  emptyStateVeil: {
+    flex: 1,
+    // One 80% veil behind the transcript and the composer; the list adds only a fill against GPU selection bugs.
     backgroundColor: withAlpha(colors.chatCanvas, backgroundVeilOpacity)
   },
   inputLockStatusRow: {

@@ -54,7 +54,8 @@ export function MobileHomeTabHeader(props: {
 
 const stylesSheet = themedStyleSheet((colors) => ({
   chrome: {
-    backgroundColor: colors.groupedPage,
+    // Clear over the tab's page: Home's container carries the saved-picture veil for the whole tab.
+    backgroundColor: 'transparent',
     paddingTop: spacing.xs,
     paddingHorizontal: layout.screenInset,
     paddingBottom: spacing.xsm

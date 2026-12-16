@@ -4,7 +4,7 @@ import {
   LIST_LEADING_SLOT,
   LIST_ROW_PADDING
 } from '../components/list/ListGroup'
-import { radii, spacing, type } from '../theme/mobile-theme'
+import { backgroundSurfaceOpacity, radii, spacing, type, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
 /** Where a row's text starts, as in a ListRow with a leading slot: separators and nested rows line up with it. */
@@ -18,11 +18,15 @@ const TWO_LINE_ROW_HEIGHT = 60
 export const homeListStylesSheet = themedStyleSheet((colors) => ({
   // Settings' gap between groups, for a group that has no header.
   headinglessGroup: { marginTop: spacing.lg },
-  group: { backgroundColor: colors.sheetGroup, borderRadius: radii.surface, overflow: 'hidden' },
+  group: {
+    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacity),
+    borderRadius: radii.surface,
+    overflow: 'hidden'
+  },
   // Virtualized rows draw the rounded card themselves so long lists stay one FlatList.
   virtualGroupCell: {
     marginHorizontal: spacing.lg,
-    backgroundColor: colors.sheetGroup,
+    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacity),
     overflow: 'hidden'
   },
   virtualGroupFirst: { borderTopLeftRadius: radii.surface, borderTopRightRadius: radii.surface },

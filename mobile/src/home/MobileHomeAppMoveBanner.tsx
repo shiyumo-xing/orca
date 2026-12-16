@@ -4,7 +4,7 @@ import { openAppMoveScreen, playStoreAvailable } from '../app-move/app-move-gate
 import { isRetiredGithubAndroidApp } from '../app-update/app-update-runtime'
 import { OrcaLogo } from '../components/icons/OrcaLogo'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { radii, spacing } from '../theme/mobile-theme'
+import { backgroundSurfaceOpacity, radii, spacing, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 
@@ -50,7 +50,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingLeft: 14,
     paddingRight: spacing.md,
     borderRadius: radii.surface,
-    backgroundColor: colors.sheetGroup
+    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacity)
   },
   bannerPressed: { backgroundColor: colors.translucentFill },
   tile: {

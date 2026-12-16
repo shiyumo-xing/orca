@@ -7,7 +7,8 @@ export const hostScreenPrimaryStylesSheet = themedStyleSheet((colors) => ({
     backgroundColor: withAlpha(colors.bgBase, backgroundVeilOpacity)
   },
   topChromeSafeArea: {
-    backgroundColor: colors.bgBase
+    // Clear: the container's single 80% veil shows under the header.
+    backgroundColor: 'transparent'
   },
   hostPlatformText: {
     marginLeft: 16,
