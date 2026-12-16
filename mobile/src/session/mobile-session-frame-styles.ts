@@ -1,9 +1,9 @@
 import { StyleSheet } from 'react-native'
 
-import { backgroundVeilOpacity, withAlpha } from '../theme/mobile-theme'
+import { withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
-export const mobileSessionFrameStylesSheet = themedStyleSheet((colors) => ({
+export const mobileSessionFrameStylesSheet = themedStyleSheet((colors, _scheme, alpha) => ({
   // Tabs paint their own ground over the saved picture; this frame stays clear.
   container: {
     flex: 1
@@ -20,8 +20,8 @@ export const mobileSessionFrameStylesSheet = themedStyleSheet((colors) => ({
     minWidth: 0
   },
   sessionChrome: {
-    // The header's own 80% veil, so the saved picture reaches the top of the chat.
-    backgroundColor: withAlpha(colors.chatCanvas, backgroundVeilOpacity)
+    // The header's own veil, so the saved picture reaches the top of the chat.
+    backgroundColor: withAlpha(colors.chatCanvas, alpha)
   },
   contentFrame: {
     flex: 1,

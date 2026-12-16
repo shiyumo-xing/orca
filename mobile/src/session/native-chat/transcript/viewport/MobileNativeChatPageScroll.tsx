@@ -36,7 +36,7 @@ const pageScrollSheet = themedStyleSheet((colors) => {
     flexDirection: 'column-reverse',
     overflowAnchor: 'none',
     // Some Android GPUs draw a transparent scroller's pixels black during selection (#36553), so keep a
-    // faint fill: the chat view's own 80% veil still carries the saved picture to this list.
+    // faint fill: the chat view's own veil still carries the saved picture to this list.
     backgroundColor: withAlpha(colors.chatCanvas, 0.15)
   }
   return {

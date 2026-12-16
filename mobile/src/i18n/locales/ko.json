@@ -4817,6 +4817,7 @@
       "chat": "채팅",
       "updateAvailable": "업데이트 가능",
       "appearance": "모양",
+      "backgroundImage": "배경 이미지",
       "browser": "브라우저",
       "notifications": "알림",
       "terminal": "터미널",
@@ -4977,6 +4978,19 @@
       "title": "공유 링크",
       "bots": "Bots",
       "description": "게시한 링크입니다."
+    },
+    "backgroundImage": {
+      "chooseFailed": "배경을 설정하지 못했습니다",
+      "tooLarge": "24MB보다 작은 이미지를 선택하세요.",
+      "tryAgain": "다른 이미지를 사용해 보세요.",
+      "title": "배경 이미지",
+      "description": "이 휴대폰에 저장되며 홈, 워크스페이스 목록, 채팅 뒤에 표시됩니다.",
+      "choose": "이미지 선택",
+      "selected": "선택됨",
+      "remove": "배경 이미지 제거",
+      "opacity": "불투명도",
+      "opacityDescription": "목록과 채팅 뒤에 이미지가 보이는 강도를 조정합니다.",
+      "opacityValue": "{{percent}}%"
     }
   },
   "sourceControl": {

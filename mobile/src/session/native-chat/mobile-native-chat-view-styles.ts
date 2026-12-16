@@ -1,25 +1,18 @@
 import { StyleSheet } from 'react-native'
-import {
-  backgroundVeilOpacity,
-  feedback,
-  radii,
-  spacing,
-  typography,
-  withAlpha
-} from '../../theme/mobile-theme'
+import { feedback, radii, spacing, typography, withAlpha } from '../../theme/mobile-theme'
 import { themedStyleSheet } from '../../theme/themed-styles'
 
 const FLOATING_CONTROLS_BOTTOM = spacing.md
 const LOAD_EARLIER_HEIGHT = 44
 const RETRY_PILL_HEIGHT = 28
 
-export const stylesSheet = themedStyleSheet((colors) => ({
+export const stylesSheet = themedStyleSheet((colors, _scheme, alpha) => ({
   hidden: { display: 'none' },
   gestureRoot: { flex: 1 },
   root: {
     flex: 1,
-    // One 80% veil behind the transcript and the composer; the list adds only a fill against GPU selection bugs.
-    backgroundColor: withAlpha(colors.chatCanvas, backgroundVeilOpacity)
+    // One veil behind the transcript and the composer; the list adds only a fill against GPU selection bugs.
+    backgroundColor: withAlpha(colors.chatCanvas, alpha)
   },
   inputLockStatusRow: {
     flexDirection: 'row',

@@ -1,13 +1,13 @@
-import { backgroundVeilOpacity, withAlpha } from '../theme/mobile-theme'
+import { withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
-export const hostScreenPrimaryStylesSheet = themedStyleSheet((colors) => ({
+export const hostScreenPrimaryStylesSheet = themedStyleSheet((colors, _scheme, alpha) => ({
   container: {
     flex: 1,
-    backgroundColor: withAlpha(colors.bgBase, backgroundVeilOpacity)
+    backgroundColor: withAlpha(colors.bgBase, alpha)
   },
   topChromeSafeArea: {
-    // Clear: the container's single 80% veil shows under the header.
+    // Clear: the container's veil shows under the header.
     backgroundColor: 'transparent'
   },
   hostPlatformText: {

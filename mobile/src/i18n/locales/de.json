@@ -4815,6 +4815,7 @@
       "chat": "Chat",
       "updateAvailable": "Aktualisierung verfügbar",
       "appearance": "Darstellung",
+      "backgroundImage": "Hintergrundbild",
       "browser": "Browser",
       "notifications": "Benachrichtigungen",
       "terminal": "Terminal",
@@ -4975,6 +4976,19 @@
       "title": "Geteilte Links",
       "bots": "Bots",
       "description": "Links, die du veröffentlicht hast."
+    },
+    "backgroundImage": {
+      "chooseFailed": "Hintergrund konnte nicht festgelegt werden",
+      "tooLarge": "Wähle ein Bild unter 24 MB.",
+      "tryAgain": "Bitte versuche es mit einem anderen Bild.",
+      "title": "Hintergrundbild",
+      "description": "Auf diesem Telefon gespeichert und hinter Startseite, Arbeitsbereichsliste und Chats angezeigt.",
+      "choose": "Bild auswählen",
+      "selected": "Ausgewählt",
+      "remove": "Hintergrundbild entfernen",
+      "opacity": "Deckkraft",
+      "opacityDescription": "Legt fest, wie stark das Bild hinter Listen und Chats sichtbar ist.",
+      "opacityValue": "{{percent}} %"
     }
   },
   "sourceControl": {

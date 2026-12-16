@@ -4811,6 +4811,7 @@
       "chat": "聊天",
       "updateAvailable": "有可用更新",
       "appearance": "外观",
+      "backgroundImage": "背景图",
       "browser": "浏览器",
       "notifications": "通知",
       "terminal": "终端",
@@ -4971,6 +4972,19 @@
       "title": "分享链接",
       "bots": "Bots",
       "description": "你发布的链接"
+    },
+    "backgroundImage": {
+      "chooseFailed": "无法设置背景图",
+      "tooLarge": "请选择小于 24 MB 的图片。",
+      "tryAgain": "请换一张图片重试。",
+      "title": "背景图",
+      "description": "保存在此手机上，显示在首页、工作区列表和聊天后面。",
+      "choose": "选择图片",
+      "selected": "已选择",
+      "remove": "移除背景图",
+      "opacity": "透明度",
+      "opacityDescription": "控制背景图在列表和聊天后面的显示强度。",
+      "opacityValue": "{{percent}}%"
     }
   },
   "sourceControl": {

@@ -21,7 +21,7 @@ import { MotionView } from '../components/motion/css-transition'
 import { pressFeedbackStyle } from '../components/controls/press-feedback'
 import { useReduceMotion } from '../platform/accessibility/use-reduced-motion'
 import { triggerMediumImpact } from '../platform/haptics/haptics'
-import { backgroundSurfaceOpacity, spacing, type, withAlpha } from '../theme/mobile-theme'
+import { backgroundSurfaceOpacityFor, spacing, type, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { agentDotState, formatTimeAgo } from '../worktree/agent-lineage/agent-row-display'
@@ -304,7 +304,7 @@ function WorkerLineComponent({
 
 export const MobileBotWorkerLine = memo(WorkerLineComponent, areStructurallyEqual)
 
-const stylesSheet = themedStyleSheet((colors) => ({
+const stylesSheet = themedStyleSheet((colors, _scheme, alpha) => ({
   // The bot row's grid: its padding, the avatar's column and its gap.
   chatRow: {
     flexDirection: 'row',
@@ -361,5 +361,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingLeft: LINE_INDENT + DEPTH_STEP,
     paddingRight: spacing.lg
   },
-  active: { backgroundColor: withAlpha(colors.bgPanel, backgroundSurfaceOpacity) }
+  active: {
+    backgroundColor: withAlpha(colors.bgPanel, backgroundSurfaceOpacityFor(alpha))
+  }
 }))

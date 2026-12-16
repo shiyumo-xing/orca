@@ -4813,6 +4813,7 @@
     "menuItems": {
       "about": "Hakkında",
       "appearance": "Görünüm",
+      "backgroundImage": "Arka plan görseli",
       "browser": "Tarayıcı",
       "notifications": "Bildirimler",
       "terminal": "Terminal",
@@ -4975,6 +4976,19 @@
       "title": "Paylaşılan bağlantılar",
       "bots": "Botlar",
       "description": "Yayımladığınız bağlantılar."
+    },
+    "backgroundImage": {
+      "chooseFailed": "Arka plan ayarlanamadı",
+      "tooLarge": "24 MB'tan küçük bir görsel seçin.",
+      "tryAgain": "Lütfen başka bir görsel deneyin.",
+      "title": "Arka plan görseli",
+      "description": "Bu telefonda saklanır ve Ana sayfa, çalışma alanı listesi ve sohbetlerin arkasında gösterilir.",
+      "choose": "Görsel seç",
+      "selected": "Seçildi",
+      "remove": "Arka plan görselini kaldır",
+      "opacity": "Opaklık",
+      "opacityDescription": "Görselin listelerin ve sohbetlerin arkasında görünme gücünü ayarlar.",
+      "opacityValue": "%{{percent}}"
     }
   },
   "sourceControl": {

@@ -7,7 +7,7 @@ import { NavBarButton, NavBarButtonOnSheetContext } from '../components/nav-bar/
 import { ListGroup, LIST_ROW_PADDING, SectionHeader } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { MobileBackgroundImageLayer } from '../background-image/MobileBackgroundImageLayer'
-import { backgroundVeilOpacity, spacing, withAlpha } from '../theme/mobile-theme'
+import { spacing, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 
 type SettingsNavBarProps = {
@@ -62,7 +62,7 @@ export function SettingsScreen({
   const insets = useSafeAreaInsets()
   return (
     <View style={settingsScreenStyles.root}>
-      {/* The saved picture sits under the page's 80% veil, never above a group. */}
+      {/* The saved picture sits under the page's veil, never above a group. */}
       <MobileBackgroundImageLayer />
       <SafeAreaView style={settingsScreenStyles.container} edges={['top']}>
         <SettingsNavBar title={title} onBack={onBack} trailing={trailing} />
@@ -146,12 +146,12 @@ export function SettingsEmptyRow({ children }: { children: ReactNode }) {
   return <Text style={settingsScreenStyles.emptyRow}>{children}</Text>
 }
 
-export const settingsScreenStylesSheet = themedStyleSheet((colors) => ({
-  // The picture layer sits beside this, under the screen's single 80% veil.
+export const settingsScreenStylesSheet = themedStyleSheet((colors, _scheme, alpha) => ({
+  // The picture layer sits beside this, under the screen's single veil.
   root: { flex: 1 },
   container: {
     flex: 1,
-    backgroundColor: withAlpha(colors.groupedPage, backgroundVeilOpacity)
+    backgroundColor: withAlpha(colors.groupedPage, alpha)
   },
   bar: { backgroundColor: 'transparent' },
   scrollContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },

@@ -4946,6 +4946,7 @@
       "chat": "Chat",
       "updateAvailable": "Atualização disponível",
       "appearance": "Aparência",
+      "backgroundImage": "Imagem de fundo",
       "browser": "Navegador",
       "notifications": "Notificações",
       "terminal": "Terminal",
@@ -5107,6 +5108,19 @@
       "title": "Links compartilhados",
       "bots": "Bots",
       "description": "Links que você publicou."
+    },
+    "backgroundImage": {
+      "chooseFailed": "Não foi possível definir o fundo",
+      "tooLarge": "Escolha uma imagem com menos de 24 MB.",
+      "tryAgain": "Tente outra imagem.",
+      "title": "Imagem de fundo",
+      "description": "Salva neste telefone e exibida atrás de Início, da lista de espaços de trabalho e dos chats.",
+      "choose": "Escolher imagem",
+      "selected": "Selecionada",
+      "remove": "Remover imagem de fundo",
+      "opacity": "Opacidade",
+      "opacityDescription": "Controla a intensidade com que a imagem aparece atrás das listas e dos chats.",
+      "opacityValue": "{{percent}}%"
     }
   },
   "sourceControl": {
