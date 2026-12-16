@@ -4987,6 +4987,7 @@
       "chat": "Chat",
       "updateAvailable": "Mise à jour disponible",
       "appearance": "Apparence",
+      "backgroundImage": "Image d’arrière-plan",
       "browser": "Navigateur",
       "notifications": "Notifications",
       "terminal": "Terminal",
@@ -5148,6 +5149,19 @@
       "title": "Liens partagés",
       "bots": "Bots",
       "description": "Liens que vous avez publiés."
+    },
+    "backgroundImage": {
+      "chooseFailed": "Impossible de définir l’arrière-plan",
+      "tooLarge": "Choisissez une image de moins de 24 Mo.",
+      "tryAgain": "Essayez une autre image.",
+      "title": "Image d’arrière-plan",
+      "description": "Enregistrée sur ce téléphone et affichée derrière l’accueil, la liste des espaces de travail et les discussions.",
+      "choose": "Choisir une image",
+      "selected": "Sélectionnée",
+      "remove": "Supprimer l’image d’arrière-plan",
+      "opacity": "Opacité",
+      "opacityDescription": "Règle la force avec laquelle l’image apparaît derrière les listes et les discussions.",
+      "opacityValue": "{{percent}} %"
     }
   },
   "sourceControl": {

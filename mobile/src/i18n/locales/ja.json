@@ -4851,6 +4851,7 @@
       "chat": "チャット",
       "updateAvailable": "更新があります",
       "appearance": "外観",
+      "backgroundImage": "背景画像",
       "browser": "ブラウザ",
       "notifications": "通知",
       "terminal": "ターミナル",
@@ -5011,6 +5012,19 @@
       "title": "共有リンク",
       "bots": "Bots",
       "description": "公開したリンクです。"
+    },
+    "backgroundImage": {
+      "chooseFailed": "背景を設定できませんでした",
+      "tooLarge": "24 MB 未満の画像を選択してください。",
+      "tryAgain": "別の画像をお試しください。",
+      "title": "背景画像",
+      "description": "この端末に保存され、ホーム、ワークスペース一覧、チャットの背景に表示されます。",
+      "choose": "画像を選択",
+      "selected": "選択済み",
+      "remove": "背景画像を削除",
+      "opacity": "不透明度",
+      "opacityDescription": "一覧やチャットの背後に画像が表示される強さを調整します。",
+      "opacityValue": "{{percent}}%"
     }
   },
   "sourceControl": {

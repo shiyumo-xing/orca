@@ -17,7 +17,7 @@ import { useAgentListRowActions } from '../agents/use-agent-list-row-actions'
 import { AgentSpinnerActiveContext } from '../agents/presentation/agent-spinner-visibility'
 import { useOpenMobileTasks } from '../tasks/use-open-mobile-tasks'
 import { useOpenMobileAutomations } from '../automations/use-open-mobile-automations'
-import { backgroundVeilOpacity, spacing, withAlpha } from '../theme/mobile-theme'
+import { spacing, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import {
   useDisconnectHostClient,
@@ -422,9 +422,9 @@ function HomeTabBarUnderKeyboard(props: { focused: boolean; children: ReactNode 
   return <View style={props.focused && keyboardUp && styles.hidden}>{props.children}</View>
 }
 
-const stylesSheet = themedStyleSheet((colors) => ({
-  // Settings' grouped grey, so Home's white groups read in light; the saved picture shows through at 20%.
-  container: { flex: 1, backgroundColor: withAlpha(colors.groupedPage, backgroundVeilOpacity) },
+const stylesSheet = themedStyleSheet((colors, _scheme, alpha) => ({
+  // Settings' grouped grey, so Home's white groups read in light; the saved picture shows through the user-set veil.
+  container: { flex: 1, backgroundColor: withAlpha(colors.groupedPage, alpha) },
   fill: { flex: 1 },
   hidden: { display: 'none' }
 }))

@@ -227,11 +227,13 @@ export function paletteForScheme(scheme: MobileColorScheme): MobilePalette {
   return palettes[scheme]
 }
 
-/** How much of a chat or page surface stays opaque over a saved background image. */
-export const backgroundVeilOpacity = 0.8
+/** A card, list group or row keeps this share of the page veil, so the picture still reads through. */
+const BACKGROUND_SURFACE_OPACITY_RATIO = 0.55 / 0.8
 
-/** How much of a card, list group or row stays opaque over the saved picture, so it still reads through. */
-export const backgroundSurfaceOpacity = 0.55
+/** The page veil is user-set; surfaces scale with it so their text stays readable at the default 80%. */
+export function backgroundSurfaceOpacityFor(backgroundImageOpacity: number): number {
+  return backgroundImageOpacity * BACKGROUND_SURFACE_OPACITY_RATIO
+}
 
 /** A six-digit palette colour at the given opacity, for a veil over a background image. */
 export function withAlpha(color: string, opacity: number): string {

@@ -1,4 +1,8 @@
 import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  getMobileBackgroundImageOpacity,
+  useMobileBackgroundImageOpacity
+} from '../background-image/mobile-background-image-opacity'
 import { paletteForScheme, radii, type MobileColorScheme, type MobilePalette } from './mobile-theme'
 import { useMobileColorScheme } from './use-mobile-color-scheme'
 
@@ -10,15 +14,17 @@ type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle }
 export type ThemedStyles<T> = { readonly resolve: (scheme: MobileColorScheme) => T }
 
 export function themedStyles<T>(
-  create: (colors: MobilePalette, scheme: MobileColorScheme) => T
+  create: (colors: MobilePalette, scheme: MobileColorScheme, alpha: number) => T
 ): ThemedStyles<T> {
-  const built = new Map<MobileColorScheme, T>()
+  const built = new Map<string, T>()
   return {
     resolve: (scheme) => {
-      let styles = built.get(scheme)
+      const alpha = getMobileBackgroundImageOpacity()
+      const cacheKey = `${scheme}:${alpha}`
+      let styles = built.get(cacheKey)
       if (styles === undefined) {
-        styles = create(paletteForScheme(scheme), scheme)
-        built.set(scheme, styles)
+        styles = create(paletteForScheme(scheme), scheme, alpha)
+        built.set(cacheKey, styles)
       }
       return styles
     }
@@ -26,7 +32,10 @@ export function themedStyles<T>(
 }
 
 export function useThemedStyles<T>(sheet: ThemedStyles<T>): T {
-  return sheet.resolve(useMobileColorScheme())
+  const scheme = useMobileColorScheme()
+  // Re-resolve when the saved veil changes; the settings screen repaints its own drag.
+  useMobileBackgroundImageOpacity()
+  return sheet.resolve(scheme)
 }
 
 const CORNER_RADIUS_KEYS = [
@@ -95,9 +104,9 @@ function withContinuousCorners<T extends NamedStyles<T>>(styles: T): T {
 
 // Module-scope `StyleSheet.create` whose values read the scheme's colors.
 export function themedStyleSheet<T extends NamedStyles<T>>(
-  create: (colors: MobilePalette, scheme: MobileColorScheme) => T
+  create: (colors: MobilePalette, scheme: MobileColorScheme, alpha: number) => T
 ): ThemedStyles<T> {
-  return themedStyles((colors, scheme) =>
-    StyleSheet.create(withContinuousCorners(create(colors, scheme)))
+  return themedStyles((colors, scheme, alpha) =>
+    StyleSheet.create(withContinuousCorners(create(colors, scheme, alpha)))
   )
 }

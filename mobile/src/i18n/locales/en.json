@@ -246,7 +246,10 @@
       "description": "Saved on this phone and shown behind Home, the workspace list and chats.",
       "choose": "Choose image",
       "selected": "Selected",
-      "remove": "Remove background image"
+      "remove": "Remove background image",
+      "opacity": "Opacity",
+      "opacityDescription": "How strongly the picture shows through lists and chats.",
+      "opacityValue": "{{percent}}%"
     }
   },
   "common": {

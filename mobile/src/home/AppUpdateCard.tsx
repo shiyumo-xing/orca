@@ -1,7 +1,7 @@
 import { ArrowUpFromLine, X } from 'lucide-react-native'
 import { Pressable, Text, View } from 'react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { backgroundSurfaceOpacity, radii, spacing, withAlpha } from '../theme/mobile-theme'
+import { backgroundSurfaceOpacityFor, radii, spacing, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 
@@ -53,13 +53,13 @@ export function AppUpdateCard(props: {
   )
 }
 
-const stylesSheet = themedStyleSheet((colors) => ({
+const stylesSheet = themedStyleSheet((colors, _scheme, alpha) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: spacing.lg,
     borderRadius: radii.surface,
-    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacity),
+    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacityFor(alpha)),
     overflow: 'hidden'
   },
   cardMain: {

@@ -9,7 +9,7 @@ export const HostStack = memo(function HostStack({ animation }: { animation: Hos
     <Stack
       screenOptions={{
         headerShown: false,
-        // Each pane draws its own 80% veil over the saved picture behind it; the stack adds none.
+        // Each pane draws its own veil over the saved picture behind it; the stack adds none.
         contentStyle: { backgroundColor: 'transparent' },
         // Swap tablet detail panes instantly so slides cannot reveal the outgoing pane’s underlying screen; phones retain native slides.
         animation

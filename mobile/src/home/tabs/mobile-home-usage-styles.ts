@@ -1,18 +1,18 @@
 import { StyleSheet } from 'react-native'
-import { backgroundSurfaceOpacity, radii, spacing, withAlpha } from '../../theme/mobile-theme'
+import { backgroundSurfaceOpacityFor, radii, spacing, withAlpha } from '../../theme/mobile-theme'
 import { themedStyleSheet } from '../../theme/themed-styles'
 
 const TILE_SIZE = 28
 const METER_LABEL_WIDTH = 32
 const METER_GAP = 10
 
-export const mobileHomeUsageStylesSheet = themedStyleSheet((colors) => ({
+export const mobileHomeUsageStylesSheet = themedStyleSheet((colors, _scheme, alpha) => ({
   screen: { flex: 1 },
   content: { paddingHorizontal: spacing.lg },
   card: {
     paddingVertical: 14,
     paddingHorizontal: spacing.lg,
-    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacity)
+    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacityFor(alpha))
   },
   cardSeparated: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
   head: { flexDirection: 'row', alignItems: 'center', gap: METER_GAP, marginBottom: 4 },

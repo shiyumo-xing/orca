@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react-native'
 import { DisclosureChevron } from './DisclosureChevron'
 import { MiddleClippedText } from './MiddleClippedText'
 import { LIST_ROW_PADDING } from './ListRow'
-import { backgroundSurfaceOpacity, radii, spacing, withAlpha } from '../../theme/mobile-theme'
+import { backgroundSurfaceOpacityFor, radii, spacing, withAlpha } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { sectionHeaderStylesSheet } from './section-header-styles'
@@ -58,11 +58,11 @@ export function ListGroup({
   )
 }
 
-const stylesSheet = themedStyleSheet((colors) => ({
+const stylesSheet = themedStyleSheet((colors, _scheme, alpha) => ({
   cards: { gap: spacing.sm },
   group: {
     borderRadius: radii.surface,
-    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacity),
+    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacityFor(alpha)),
     overflow: 'hidden'
   },
   separator: {

@@ -4851,6 +4851,7 @@
       "chat": "聊天",
       "updateAvailable": "有可用更新",
       "appearance": "外觀",
+      "backgroundImage": "背景圖",
       "browser": "瀏覽器",
       "notifications": "通知",
       "terminal": "終端機",
@@ -5011,6 +5012,19 @@
       "bots": "機器人",
       "title": "共用連結",
       "description": "你發布的連結。"
+    },
+    "backgroundImage": {
+      "chooseFailed": "無法設定背景圖",
+      "tooLarge": "請選擇小於 24 MB 的圖片。",
+      "tryAgain": "請換一張圖片重試。",
+      "title": "背景圖",
+      "description": "儲存在此手機上，顯示在首頁、工作區清單和聊天後面。",
+      "choose": "選擇圖片",
+      "selected": "已選擇",
+      "remove": "移除背景圖",
+      "opacity": "透明度",
+      "opacityDescription": "控制背景圖在清單和聊天後面顯示的強度。",
+      "opacityValue": "{{percent}}%"
     }
   },
   "sourceControl": {

@@ -4,7 +4,7 @@ import {
   LIST_LEADING_SLOT,
   LIST_ROW_PADDING
 } from '../components/list/ListGroup'
-import { backgroundSurfaceOpacity, radii, spacing, type, withAlpha } from '../theme/mobile-theme'
+import { backgroundSurfaceOpacityFor, radii, spacing, type, withAlpha } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
 /** Where a row's text starts, as in a ListRow with a leading slot: separators and nested rows line up with it. */
@@ -15,18 +15,18 @@ const ROW_TEXT_TOP = 9
 const TWO_LINE_ROW_HEIGHT = 60
 
 /** Home's grouped lists, on ListRow's values: a status column, a title and a wrapping detail line. */
-export const homeListStylesSheet = themedStyleSheet((colors) => ({
+export const homeListStylesSheet = themedStyleSheet((colors, _scheme, alpha) => ({
   // Settings' gap between groups, for a group that has no header.
   headinglessGroup: { marginTop: spacing.lg },
   group: {
-    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacity),
+    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacityFor(alpha)),
     borderRadius: radii.surface,
     overflow: 'hidden'
   },
   // Virtualized rows draw the rounded card themselves so long lists stay one FlatList.
   virtualGroupCell: {
     marginHorizontal: spacing.lg,
-    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacity),
+    backgroundColor: withAlpha(colors.sheetGroup, backgroundSurfaceOpacityFor(alpha)),
     overflow: 'hidden'
   },
   virtualGroupFirst: { borderTopLeftRadius: radii.surface, borderTopRightRadius: radii.surface },
