@@ -13,11 +13,8 @@ let started: Promise<void> | null = null
 let writeChain: Promise<void> = Promise.resolve()
 const listeners = new Set<() => void>()
 
-function publish(next: number, notify: boolean): void {
+function publish(next: number): void {
   current = next
-  if (!notify) {
-    return
-  }
   for (const listener of listeners) {
     listener()
   }
@@ -37,7 +34,7 @@ export function startMobileBackgroundImageOpacity(): Promise<void> {
     }
     const saved = parseMobileBackgroundImageOpacity(raw)
     if (saved !== null) {
-      publish(saved, true)
+      publish(saved)
     }
   })().finally(() => {
     started = null
@@ -49,14 +46,14 @@ export function getMobileBackgroundImageOpacity(): number {
   return current
 }
 
-// The setting screen repaints itself from its own drag state; other screens settle on commit.
+// Every page repaints from the live value; only the drag end writes storage.
 export function previewMobileBackgroundImageOpacity(opacity: number): void {
-  publish(clampMobileBackgroundImageOpacity(opacity), false)
+  publish(clampMobileBackgroundImageOpacity(opacity))
 }
 
 export function setMobileBackgroundImageOpacity(opacity: number): Promise<void> {
   const next = clampMobileBackgroundImageOpacity(opacity)
-  publish(next, true)
+  publish(next)
   writeChain = writeChain
     .then(() =>
       AsyncStorage.setItem(

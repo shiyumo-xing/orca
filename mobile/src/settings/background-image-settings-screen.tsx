@@ -32,8 +32,7 @@ export default function BackgroundImageSettingsScreen() {
   const image = useMobileBackgroundImage()
   const opacity = useMobileBackgroundImageOpacity()
   const [picking, setPicking] = useState(false)
-  const [draggedOpacity, setDraggedOpacity] = useState<number | null>(null)
-  const opacityPercent = Math.round((draggedOpacity ?? opacity) * 100)
+  const opacityPercent = Math.round(opacity * 100)
   const opacityValue = t('settings.backgroundImage.opacityValue', '{{percent}}%', {
     percent: opacityPercent
   })
@@ -100,13 +99,8 @@ export default function BackgroundImageSettingsScreen() {
               value={opacityPercent}
               min={0}
               max={100}
-              onValueChange={(percent) => {
-                const next = percent / 100
-                setDraggedOpacity(next)
-                previewMobileBackgroundImageOpacity(next)
-              }}
+              onValueChange={(percent) => previewMobileBackgroundImageOpacity(percent / 100)}
               onSlidingComplete={(percent) => {
-                setDraggedOpacity(null)
                 void setMobileBackgroundImageOpacity(percent / 100)
               }}
               accessibilityLabel={t('settings.backgroundImage.opacity', 'Opacity')}

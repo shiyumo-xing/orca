@@ -10,16 +10,17 @@ import { useMobileColorScheme } from './use-mobile-color-scheme'
 type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle }
 
 // A per-scheme style factory. Render code resolves it with useThemedStyles() so React Compiler
-// tracks the scheme; anything holding a scheme already can call resolve().
-export type ThemedStyles<T> = { readonly resolve: (scheme: MobileColorScheme) => T }
+// tracks both inputs; composed sheets can call resolve() without an explicit veil.
+export type ThemedStyles<T> = {
+  readonly resolve: (scheme: MobileColorScheme, alpha?: number) => T
+}
 
 export function themedStyles<T>(
   create: (colors: MobilePalette, scheme: MobileColorScheme, alpha: number) => T
 ): ThemedStyles<T> {
   const built = new Map<string, T>()
   return {
-    resolve: (scheme) => {
-      const alpha = getMobileBackgroundImageOpacity()
+    resolve: (scheme, alpha = getMobileBackgroundImageOpacity()) => {
       const cacheKey = `${scheme}:${alpha}`
       let styles = built.get(cacheKey)
       if (styles === undefined) {
@@ -33,9 +34,8 @@ export function themedStyles<T>(
 
 export function useThemedStyles<T>(sheet: ThemedStyles<T>): T {
   const scheme = useMobileColorScheme()
-  // Re-resolve when the saved veil changes; the settings screen repaints its own drag.
-  useMobileBackgroundImageOpacity()
-  return sheet.resolve(scheme)
+  const alpha = useMobileBackgroundImageOpacity()
+  return sheet.resolve(scheme, alpha)
 }
 
 const CORNER_RADIUS_KEYS = [
