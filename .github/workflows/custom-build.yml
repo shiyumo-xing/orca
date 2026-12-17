@@ -17,7 +17,7 @@ on:
       ref:
         description: Fork branch or tag to build
         required: false
-        default: custom/v1.4.310
+        default: custom/v1.4.312
       skip_android:
         description: Force the Windows-only path and skip the Android build
         required: false
@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BUILD_REF: ${{ github.event.inputs.ref || 'custom/v1.4.310' }}
+  BUILD_REF: ${{ github.event.inputs.ref || 'custom/v1.4.312' }}
 
 jobs:
   prepare:
