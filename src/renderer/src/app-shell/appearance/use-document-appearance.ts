@@ -147,7 +147,8 @@ export function useDocumentAppearance(): void {
 
   // Why primitive paths: unrelated settings updates replace the settings object, and a new URL would
   // reload the image and flash the translucent surfaces.
-  const backgroundSettings = useAppStore(
+  const backgroundSettings = useAppStoreFields(
+    ['settings'],
     useShallow((s) => {
       const paths = resolveBackgroundImagePaths(s.settings)
       return {

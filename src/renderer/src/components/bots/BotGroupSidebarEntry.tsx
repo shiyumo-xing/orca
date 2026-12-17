@@ -1,5 +1,5 @@
 import React from 'react'
-import { useAppStore } from '@/store'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
@@ -57,7 +57,10 @@ export function BotGroupSidebarEntry({
   selection?: BotSidebarRowSelection
 }): React.JSX.Element {
   const unfolded = useBotGroupSidebarUnfolded(entry.id)
-  const newCardStyle = useAppStore(selectDrawsNewWorktreeCards)
+  const newCardStyle = useAppStoreFields(
+    ['settings', 'worktreeCardsIntroChoice'],
+    selectDrawsNewWorktreeCards
+  )
   const foldable = memberEntries !== undefined && memberEntries.length > 0
   return (
     <>
